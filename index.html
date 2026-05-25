@@ -1,0 +1,3383 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modelador de AFN Interativo</title>
+    <!-- Tailwind CSS com suporte a classe dark -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@300;400;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        canvas {
+            touch-action: none;
+        }
+        /* WCAG Acessibilidade: Indicador de foco visível nítido e elegante para navegação via teclado */
+        :focus-visible {
+            outline: 3px solid #6366f1 !important;
+            outline-offset: 2px !important;
+            box-shadow: 0 0 0 5px rgba(99, 102, 241, 0.4) !important;
+        }
+        /* Estilos para a Barra de Ferramentas Compacta (Estilo Word) */
+        .toolbar-compact .btn-text {
+            display: none !important;
+        }
+        .toolbar-compact .toolbar-label {
+            display: none !important;
+        }
+        .toolbar-compact button {
+            padding: 0.375rem !important;
+            height: 1.875rem;
+            width: 1.875rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.375rem !important;
+        }
+        .toolbar-compact #btn-draw-mode {
+            width: auto !important;
+            padding-left: 0.5rem !important;
+            padding-right: 0.5rem !important;
+            gap: 0.25rem !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-slate-950 transition-colors duration-200">
+
+    <!-- Cabeçalho Principal -->
+    <header class="border-b border-slate-200 dark:border-slate-900 bg-white/80 dark:bg-slate-900/60 backdrop-blur-md sticky top-0 z-40 p-4 transition-colors duration-200">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-500/10 p-2 rounded-xl border border-indigo-500/30">
+                    <svg class="w-6 h-6 text-indigo-500 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-wider text-indigo-600 dark:text-indigo-400 code-font uppercase">Modelador de AFN Interativo</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Simulador e Editor de Autômatos Finitos Não Determinísticos (AFN e AFN-ε)</p>
+                </div>
+            </div>
+
+            <!-- Controles Auxiliares e Tema -->
+            <div class="flex items-center gap-3 flex-wrap justify-center">
+                <!-- Exemplos Rápidos com flex-wrap e impedimento de encolhimento de texto -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-slate-200/60 dark:bg-slate-900 p-1.5 rounded-xl border border-slate-300/50 dark:border-slate-800 transition-colors duration-200">
+                    <span class="text-xs text-slate-500 dark:text-slate-400 px-1.5 font-semibold shrink-0 whitespace-nowrap">Exemplos:</span>
+                    <button onclick="loadExample('ends01')" class="text-xs bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-lg transition shadow-sm dark:shadow-none shrink-0 border border-slate-200 dark:border-slate-700/50 whitespace-nowrap font-medium">Termina em 01</button>
+                    <button onclick="loadExample('contains010')" class="text-xs bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-lg transition shadow-sm dark:shadow-none shrink-0 border border-slate-200 dark:border-slate-700/50 whitespace-nowrap font-medium">Contém 010</button>
+                    <button onclick="loadExample('unionEpsilon')" class="text-xs bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-lg transition shadow-sm dark:shadow-none shrink-0 border border-slate-200 dark:border-slate-700/50 whitespace-nowrap font-medium">União via ε</button>
+                </div>
+
+                <!-- Arquivo (JSON Import/Export) -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-slate-200/60 dark:bg-slate-900 p-1.5 rounded-xl border border-slate-300/50 dark:border-slate-800 transition-colors duration-200">
+                    <span class="text-xs text-slate-500 dark:text-slate-400 px-1.5 font-semibold shrink-0 whitespace-nowrap">Projeto:</span>
+                    <button onclick="exportToJSON()" class="text-xs bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-lg transition shadow-sm dark:shadow-none shrink-0 border border-slate-200 dark:border-slate-700/50 whitespace-nowrap font-medium flex items-center gap-1" title="Exportar autômato como JSON">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Exportar
+                    </button>
+                    <button onclick="document.getElementById('import-json-input').click()" class="text-xs bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-lg transition shadow-sm dark:shadow-none shrink-0 border border-slate-200 dark:border-slate-700/50 whitespace-nowrap font-medium flex items-center gap-1" title="Importar autômato de um JSON">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        Importar
+                    </button>
+                    <input type="file" id="import-json-input" accept=".json" onchange="importFromJSON(event)" class="hidden">
+                </div>
+
+                <!-- Botão de Alternância de Tema -->
+                <button onclick="toggleTheme()" id="theme-toggle-btn" class="p-2.5 rounded-xl bg-slate-200/60 dark:bg-slate-900 hover:bg-slate-300/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/50 dark:border-slate-800 transition duration-200" title="Alternar Tema">
+                    <!-- Ícone Sol -->
+                    <svg id="theme-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2"></path>
+                        <path d="M12 20v2"></path>
+                        <path d="m4.93 4.93 1.41 1.41"></path>
+                        <path d="m17.66 17.66 1.41 1.41"></path>
+                        <path d="M2 12h2"></path>
+                        <path d="M20 12h2"></path>
+                        <path d="m6.34 17.66-1.41 1.41"></path>
+                        <path d="m19.07 4.93-1.41 1.41"></path>
+                    </svg>
+                    <!-- Ícone Lua -->
+                    <svg id="theme-moon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Área de Trabalho de Duas Colunas -->
+    <main class="max-w-7xl w-full mx-auto p-4 flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch my-2">
+        
+        <!-- Coluna Esquerda: Definição Matemática do AFN (Tabela & Alfabeto) -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+            
+            <!-- Painel do Alfabeto -->
+            <div class="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-slate-900 p-5 rounded-2xl shadow-sm dark:shadow-none transition-colors duration-200">
+                <h2 class="text-sm font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider mb-3 code-font">1. Alfabeto do Sistema (Σ)</h2>
+                <div class="flex gap-2">
+                    <input type="text" id="alphabet-input" value="0, 1" onchange="updateAlphabet()" 
+                           class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm outline-none text-slate-800 dark:text-slate-100 flex-grow code-font font-bold" 
+                           placeholder="Ex: 0, 1 ou a, b">
+                    <button onclick="updateAlphabet()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs px-4 py-2.5 rounded-xl transition uppercase font-bold tracking-wider text-slate-700 dark:text-slate-300">
+                        Aplicar
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-2">Separe os símbolos por vírgula. Transições vazias <strong>ε (epsilon)</strong> são suportadas nativamente sem precisar incluí-las no alfabeto.</p>
+            </div>
+
+            <!-- Tabela de Transições e Estados -->
+            <div class="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-slate-900 p-5 rounded-2xl flex-grow flex flex-col justify-between shadow-sm dark:shadow-none transition-colors duration-200">
+                <div>
+                    <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-900">
+                        <h2 class="text-sm font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider code-font">2. Tabela de Transições (δ)</h2>
+                        <button onclick="handleAddStateClick()" class="bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-xs px-3 py-1.5 rounded-lg transition font-semibold">
+                            + Estado
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[350px] overflow-y-auto pr-1 pb-4">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-900">
+                                    <th class="py-2">Estado</th>
+                                    <th class="py-2 text-center">Inicial</th>
+                                    <th class="py-2 text-center">Final</th>
+                                    <th class="py-2 pl-3">Transições (Clique para alternar destinos)</th>
+                                    <th class="py-2 text-center">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="state-table-body" class="divide-y divide-slate-100 dark:divide-slate-900/40">
+                                <!-- Gerado dinamicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-900 flex justify-between items-center text-xs text-slate-400 dark:text-slate-500">
+                    <span>Total de Estados: <strong class="text-slate-600 dark:text-slate-300" id="state-count">0</strong></span>
+                    <button onclick="clearAutomaton()" class="text-rose-500 hover:text-rose-400 transition">Reiniciar Do Zero</button>
+                </div>
+            </div>
+
+            <!-- Painel do Validador de Consistência -->
+            <div class="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-slate-900 p-5 rounded-2xl shadow-sm dark:shadow-none transition-colors duration-200 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-900">
+                        <h2 class="text-sm font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider code-font">3. Validador & Determinisação</h2>
+                        <button onclick="determinizeAutomaton()" class="bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[10px] px-2.5 py-1.5 rounded-lg transition font-bold uppercase tracking-wider">
+                            Converter p/ AFD
+                        </button>
+                    </div>
+                    <div id="validator-status" class="flex flex-col gap-2 max-h-[160px] overflow-y-auto pr-1">
+                        <!-- Gerado dinamicamente -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Coluna Direita: Renderizador de Grafo e Simulador -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            
+            <!-- Painel do Canvas de Desenho -->
+            <div class="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-slate-900 rounded-2xl flex flex-col overflow-hidden flex-grow min-h-[400px] relative shadow-sm dark:shadow-none transition-colors duration-200">
+                
+                <!-- Barra de Ferramentas do Canvas -->
+                <div class="p-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-900 flex flex-wrap items-center justify-between gap-2 z-10 transition-colors duration-200 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider code-font font-bold">Grafo Interativo</span>
+                        <button id="btn-toggle-toolbar-size" onclick="toggleToolbarSize()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-350 text-[10px] px-2 py-0.5 rounded-md transition border border-slate-300/40 dark:border-slate-700 flex items-center gap-1 font-semibold" title="Alternar entre textos nos botões ou apenas ícones">
+                            <svg id="compact-toggle-icon" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h5"></path>
+                            </svg>
+                            <span id="compact-toggle-text">Modo Compacto</span>
+                        </button>
+                    </div>
+                    <div id="graph-toolbar-controls" class="flex items-center gap-1.5 flex-wrap">
+                        <!-- Botão de Modo de Desenho -->
+                        <button id="btn-draw-mode" onclick="toggleDrawMode()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2.5 py-1.5 rounded-lg transition border border-slate-300/40 dark:border-slate-700 flex items-center gap-1.5" title="Mover Nós (ou use Shift+Arrastar)">
+                            <span class="w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" id="draw-mode-indicator"></span>
+                            <svg id="draw-mode-icon" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path>
+                            </svg>
+                            <span class="btn-text">Mover Nós</span>
+                        </button>
+                        
+                        <!-- Divisor -->
+                        <div class="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1.5 toolbar-separator"></div>
+
+                        <!-- Rótulo de Alinhar -->
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider toolbar-label font-bold mr-1">Alinhar:</span>
+
+                        <!-- Alinhar Horizontal -->
+                        <button onclick="alignHorizontal()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Alinhar nós horizontalmente">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12h18M8 6h8M8 18h8"></path>
+                            </svg>
+                            <span class="btn-text">Alinhar H</span>
+                        </button>
+
+                        <!-- Alinhar Vertical -->
+                        <button onclick="alignVertical()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Alinhar nós verticalmente">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18M6 8v8M18 8v8"></path>
+                            </svg>
+                            <span class="btn-text">Alinhar V</span>
+                        </button>
+
+                        <!-- Distribuir Horizontal -->
+                        <button onclick="distributeHorizontal()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Distribuir nós horizontalmente com espaçamento igual">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v16M20 4v16M12 6v12"></path>
+                            </svg>
+                            <span class="btn-text">Distribuir H</span>
+                        </button>
+
+                        <!-- Distribuir Vertical -->
+                        <button onclick="distributeVertical()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Distribuir nós verticalmente com espaçamento igual">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h16M4 20h16M6 12h12"></path>
+                            </svg>
+                            <span class="btn-text">Distribuir V</span>
+                        </button>
+
+                        <!-- Divisor -->
+                        <div class="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1.5 toolbar-separator"></div>
+
+                        <!-- Rótulo de Layout -->
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider toolbar-label font-bold mr-1">Layout:</span>
+
+                        <!-- Organizar Círculo -->
+                        <button onclick="autoLayoutCircle()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Organizar nós em círculo">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" fill="none" />
+                                <circle cx="12" cy="4" r="1.5" fill="currentColor" />
+                                <circle cx="20" cy="12" r="1.5" fill="currentColor" />
+                                <circle cx="12" cy="20" r="1.5" fill="currentColor" />
+                                <circle cx="4" cy="12" r="1.5" fill="currentColor" />
+                            </svg>
+                            <span class="btn-text">Círculo</span>
+                        </button>
+
+                        <!-- Organizar Grade -->
+                        <button onclick="layoutGrid()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Organizar nós em grade">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z"></path>
+                            </svg>
+                            <span class="btn-text">Grade</span>
+                        </button>
+
+                        <!-- Centralizar Grafo -->
+                        <button onclick="manualCenterGraph()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Centralizar visualização do grafo na tela">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"></circle>
+                                <circle cx="12" cy="12" r="2" fill="currentColor"></circle>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+                            </svg>
+                            <span class="btn-text">Centralizar Vista</span>
+                        </button>
+
+                        <!-- Desfazer -->
+                        <button onclick="undo()" id="btn-undo" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2 py-1.5 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5" title="Desfazer (Ctrl+Z)" disabled>
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
+                            </svg>
+                            <span class="btn-text">Desfazer</span>
+                        </button>
+
+                        <!-- Refazer -->
+                        <button onclick="redo()" id="btn-redo" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2 py-1.5 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5" title="Refazer (Ctrl+Y)" disabled>
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"></path>
+                            </svg>
+                            <span class="btn-text">Refazer</span>
+                        </button>
+
+                        <!-- Divisor -->
+                        <div class="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1.5 toolbar-separator"></div>
+
+                        <!-- Rótulo de Exportar -->
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider toolbar-label font-bold mr-1">Exportar:</span>
+
+                        <!-- PNG Escuro -->
+                        <button onclick="exportToPNG('dark')" class="bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[11px] px-2.5 py-1.5 rounded-lg transition font-semibold flex items-center gap-1.5" title="Exportar como PNG Escuro">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span class="btn-text">PNG Escuro</span>
+                        </button>
+
+                        <!-- PNG Claro -->
+                        <button onclick="exportToPNG('light')" class="bg-slate-100 hover:bg-slate-200 text-slate-950 text-[11px] px-2.5 py-1.5 rounded-lg transition font-semibold shadow-sm border border-slate-200 dark:border-none flex items-center gap-1.5" title="Exportar como PNG Claro">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span class="btn-text">PNG Claro</span>
+                        </button>
+
+                        <!-- PNG Transparente -->
+                        <button onclick="exportToPNG('transparent')" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Exportar como PNG Transparente">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span class="btn-text">Transpar.</span>
+                        </button>
+
+                        <!-- LaTeX TikZ -->
+                        <button onclick="exportToTikZ()" class="bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[11px] px-2.5 py-1.5 rounded-lg transition font-semibold flex items-center gap-1.5" title="Exportar grafo como código LaTeX TikZ">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            <span class="btn-text">LaTeX (TikZ)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Elemento Canvas -->
+                <div class="relative w-full flex-grow bg-slate-100/50 dark:bg-slate-950/80 transition-colors duration-200" id="canvas-container">
+                    <canvas id="automaton-canvas" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+                </div>
+                
+                <!-- Dica para o Usuário -->
+                <div class="p-2 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-900 text-[10px] text-center text-slate-400 dark:text-slate-500 transition-colors duration-200 shrink-0">
+                    💡 <strong>Atalhos do Grafo:</strong> Clique duplo no vazio para criar estado. Clique duplo no estado para alternar aceitação. Botão direito no estado abre opções. Arraste com Shift (ou mude o Modo) para ligar transições.
+                </div>
+            </div>
+
+            <!-- Simulador e Validador de Strings -->
+            <div class="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-slate-900 p-5 rounded-2xl shadow-sm dark:shadow-none transition-colors duration-200">
+                <h2 class="text-sm font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider mb-3 code-font">4. Testador de Cadeias (Simulação)</h2>
+                
+                <!-- Abas do Simulador -->
+                <div class="flex border-b border-slate-200 dark:border-slate-800/80 mb-4">
+                    <button onclick="switchSimTab('single')" id="tab-sim-single" class="px-4 py-2 text-xs font-bold border-b-2 border-indigo-500 text-indigo-600 dark:text-indigo-400 transition-all uppercase tracking-wider">
+                        Única Cadeia
+                    </button>
+                    <button onclick="switchSimTab('batch')" id="tab-sim-batch" class="px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-all uppercase tracking-wider">
+                        Testar Lote
+                    </button>
+                </div>
+
+                <!-- Aba 1: Simulação Individual -->
+                <div id="sim-single-panel">
+                    <div class="flex flex-col md:flex-row gap-3">
+                        <input type="text" id="simulation-input" class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm outline-none text-slate-800 dark:text-slate-100 flex-grow code-font font-bold tracking-widest" placeholder="Ex: 0101">
+                        <div class="flex gap-2">
+                            <button onclick="runFastSimulation()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs px-5 py-3 rounded-xl transition uppercase tracking-wider shadow-md shadow-indigo-500/20">
+                                Análise Rápida
+                            </button>
+                            <button onclick="startStepByStep()" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs px-4 py-3 rounded-xl transition uppercase font-bold tracking-wider">
+                                Passo a Passo
+                            </button>
+                        </div>
+                    </div>
+ 
+                    <!-- Painel Passo a Passo Ocultável (Player de Simulação) -->
+                    <div id="step-panel" class="hidden mt-4 pt-4 border-t border-slate-150 dark:border-slate-800/80">
+                        <div class="flex flex-col gap-3 bg-slate-50 dark:bg-slate-950/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                            <!-- Cabeçalho do Player: Exibição da Cadeia e Progresso -->
+                            <div class="flex items-center justify-between flex-wrap gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider font-bold">Processando:</span>
+                                    <div id="step-string-display" class="text-base font-extrabold code-font tracking-widest text-slate-700 dark:text-slate-300"></div>
+                                </div>
+                                <div id="step-status" class="text-xs font-bold font-mono text-indigo-600 dark:text-indigo-400"></div>
+                            </div>
+                            
+                            <!-- Controles do Player -->
+                            <div class="flex items-center justify-center gap-2 pt-2 border-t border-slate-200/50 dark:border-slate-800/50">
+                                <button onclick="prevStep()" id="prev-step-btn" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold py-1.5 px-3 rounded-xl transition flex items-center gap-1" title="Retroceder um passo">
+                                    ⏪ Voltar
+                                </button>
+                                <button onclick="togglePlayPause()" id="play-pause-btn" class="bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-extrabold py-1.5 px-4 rounded-xl transition flex items-center gap-1 shadow-sm shadow-indigo-500/10" title="Iniciar reprodução automática">
+                                    ▶ Play
+                                </button>
+                                <button onclick="nextStep()" id="next-step-btn" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold py-1.5 px-3 rounded-xl transition flex items-center gap-1" title="Avançar um passo">
+                                    ⏩ Avançar
+                                </button>
+                                <div class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-1"></div>
+                                <button onclick="stopSimulation()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold py-1.5 px-3 rounded-xl transition flex items-center gap-1" title="Interromper simulação">
+                                    ⏹ Parar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grade de Caminhos Ativos (Trace Grid) -->
+                    <div id="simulation-trace-container" class="hidden mt-4 pt-4 border-t border-slate-200 dark:border-slate-800/80 flex flex-col gap-3">
+                        <div class="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider font-bold text-center">Grade de Caminhos Ativos</div>
+                        <div class="flex overflow-x-auto gap-3 pb-2.5 justify-center items-start scrollbar-thin px-2" id="trace-columns-wrapper">
+                            <!-- Colunas geradas dinamicamente -->
+                        </div>
+                        <p class="text-[10px] text-slate-450 dark:text-slate-500 italic text-center max-w-lg mx-auto leading-relaxed">
+                            * Os estados com <strong>borda tracejada</strong> foram ativados por transições vazias (ε) a partir de um estado de origem na mesma etapa.
+                        </p>
+                    </div>
+ 
+                    <!-- Caixa de Feedback e Resultado -->
+                    <div id="simulation-feedback" class="hidden mt-4 p-4 rounded-xl text-center font-bold text-sm"></div>
+                </div>
+ 
+                <!-- Aba 2: Teste em Lote -->
+                <div id="sim-batch-panel" class="hidden">
+                    <div class="flex flex-col gap-3">
+                        <textarea id="batch-input" rows="4" class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm outline-none text-slate-800 dark:text-slate-100 code-font font-semibold" placeholder="Insira uma cadeia por linha&#10;Ex:&#10;0101&#10;1001&#10;01001"></textarea>
+                        <button onclick="runBatchSimulation()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs px-5 py-3 rounded-xl transition uppercase tracking-wider shadow-md shadow-indigo-500/20 self-start">
+                            Validar Cadeias em Lote
+                        </button>
+                    </div>
+
+                    <!-- Tabela de Resultados em Lote -->
+                    <div id="batch-results-container" class="hidden mt-4 max-h-[250px] overflow-y-auto border border-slate-100 dark:border-slate-900 rounded-xl">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-900">
+                                    <th class="py-2.5 px-4">Cadeia</th>
+                                    <th class="py-2.5 px-4">Estados Finais Ativos</th>
+                                    <th class="py-2.5 px-4 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batch-results-body" class="divide-y divide-slate-100 dark:divide-slate-900/40">
+                                <!-- Resultados via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Alerta Customizado (Evitando alerts nativos) -->
+    <div id="custom-alert" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl max-w-sm w-full text-center relative shadow-2xl">
+            <div class="w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-4 bg-rose-500/10 border border-rose-500/20">
+                <svg class="w-6 h-6 text-rose-500 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+            </div>
+            <h3 id="alert-title" class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">Mensagem do Sistema</h3>
+            <p id="alert-message" class="text-slate-500 dark:text-slate-400 text-xs mb-6"></p>
+            <button onclick="closeAlert()" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 rounded-xl transition text-sm">
+                Entendido
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Prompt Customizado (para Renomear ou Adicionar com nome customizado) -->
+    <div id="prompt-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl max-w-sm w-full text-center relative shadow-2xl">
+            <h3 id="prompt-modal-title" class="text-base font-bold text-slate-800 dark:text-slate-100 mb-2 code-font">Renomear Estado</h3>
+            <p id="prompt-modal-desc" class="text-xs text-slate-500 dark:text-slate-400 mb-4"></p>
+            
+            <input type="text" id="prompt-modal-input" 
+                   class="w-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm outline-none text-slate-800 dark:text-slate-100 font-bold mb-6 code-font" 
+                   placeholder="Ex: q0">
+            
+            <div class="flex gap-2">
+                <button onclick="closePromptModal()" class="w-1/2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 rounded-xl transition text-xs">
+                    Cancelar
+                </button>
+                <button id="prompt-modal-confirm-btn" onclick="confirmPromptModal()" class="w-1/2 bg-indigo-500 hover:bg-indigo-450 text-white font-bold py-2.5 rounded-xl transition text-xs shadow-md shadow-indigo-500/10">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menu de Contexto Customizado para o Canvas -->
+    <div id="canvas-context-menu" class="hidden fixed bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 py-1.5 min-w-[160px] text-xs">
+        <button onclick="contextSetInitial()" class="w-full text-left px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-750 dark:text-slate-200 flex items-center gap-2">
+            ⭐ Definir como Inicial
+        </button>
+        <button onclick="contextToggleAcceptance()" class="w-full text-left px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-750 dark:text-slate-200 flex items-center gap-2">
+            ✔ Alternar Aceitação
+        </button>
+        <button onclick="contextRenameState()" class="w-full text-left px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-750 dark:text-slate-200 flex items-center gap-2">
+            ✏ Renomear Estado
+        </button>
+        <div class="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
+        <button onclick="contextDeleteState()" class="w-full text-left px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 flex items-center gap-2 font-medium">
+            ❌ Excluir Estado
+        </button>
+    </div>
+
+    <!-- Modal de Configuração de Transição Visual -->
+    <div id="transition-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl max-w-sm w-full text-center relative shadow-2xl">
+            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100 mb-2 code-font">Configurar Transições</h3>
+            <p id="transition-modal-desc" class="text-xs text-slate-500 dark:text-slate-400 mb-4"></p>
+            
+            <div id="transition-symbols-container" class="flex flex-wrap justify-center gap-2 mb-6">
+                <!-- Símbolos via JS -->
+            </div>
+            
+            <div class="flex gap-2">
+                <button onclick="closeTransitionModal()" class="w-1/2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 rounded-xl transition text-xs">
+                    Cancelar
+                </button>
+                <button onclick="confirmTransitionConfig()" class="w-1/2 bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-2.5 rounded-xl transition text-xs shadow-md shadow-indigo-500/10">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Exportação LaTeX (TikZ) -->
+    <div id="latex-export-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl max-w-2xl w-full relative shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-slate-850 dark:text-slate-100 code-font">Código LaTeX (TikZ) Gerado</h3>
+                <button onclick="closeLatexModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg transition font-extrabold">&times;</button>
+            </div>
+            
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Copie o código abaixo e cole no seu documento LaTeX. Certifique-se de incluir a linha <code class="bg-slate-100 dark:bg-slate-950 px-1.5 py-0.5 rounded font-mono text-indigo-600 dark:text-indigo-400">\usetikzlibrary{automata,positioning}</code> no preâmbulo.
+            </p>
+            
+            <textarea id="latex-code-textarea" readonly rows="12" 
+                      class="w-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-3 text-xs outline-none text-slate-800 dark:text-slate-100 font-mono resize-none"></textarea>
+            
+            <div class="flex justify-end gap-2">
+                <button onclick="closeLatexModal()" class="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2 px-5 rounded-xl transition text-xs">
+                    Fechar
+                </button>
+                <button onclick="copyLatexCode()" id="copy-latex-btn" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow-md shadow-indigo-500/10">
+                    Copiar Código
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Determinisação (Conversão AFN -> AFD) -->
+    <div id="determinize-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl max-w-2xl w-full relative shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-slate-850 dark:text-slate-100 code-font">AFD Determinizado Gerado</h3>
+                <button onclick="closeDeterminizeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg transition font-extrabold">&times;</button>
+            </div>
+            
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                O AFN foi convertido com sucesso para um AFD equivalente usando a construção de subconjuntos. Você pode copiar ou baixar o JSON do AFD e importá-lo no seu **Modelador de AFD**!
+            </p>
+            
+            <textarea id="determinize-code-textarea" readonly rows="10" 
+                      class="w-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-3 text-xs outline-none text-slate-800 dark:text-slate-100 font-mono resize-none"></textarea>
+            
+            <div class="flex justify-end gap-2">
+                <button onclick="closeDeterminizeModal()" class="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2 px-5 rounded-xl transition text-xs">
+                    Fechar
+                </button>
+                <button onclick="downloadDeterminizedJSON()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow-md">
+                    Baixar JSON
+                </button>
+                <button onclick="copyDeterminizedJSON()" id="copy-determinized-btn" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow-md">
+                    Copiar JSON
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de Comportamento e Lógica -->
+    <script>
+        // ----------------- ESTADO GLOBAL DA APLICAÇÃO -----------------
+        let alphabet = ['0', '1'];
+        let states = [];
+        let initialStateId = "";
+        let acceptingStateIds = [];
+        // transitions[fromStateId][sym] = [destStateId1, destStateId2, ...]
+        let transitions = {};
+
+        // Identificação de visualização
+        const nodeRadius = 24;
+
+        // Histórico de Desfazer/Refazer (Mapeia strings JSON do estado global)
+        let historyStack = [];
+        let redoStack = [];
+
+        // Controle de Layout Compacto da Barra de Ferramentas
+        let isToolbarCompact = false;
+
+        // Visual State no Canvas
+        const canvas = document.getElementById('automaton-canvas');
+        const ctx = canvas.getContext('2d');
+        let selectedNode = null;
+        let selectedStateIds = [];
+        let isDragging = false;
+        let dragStartPos = { x: 0, y: 0 };
+        let initialSelectedPositions = [];
+
+        // Modo do Canvas: 'drag' (Mover) ou 'transition' (Criar Transições por arraste)
+        let canvasMode = 'drag'; 
+        let isDrawingTransition = false;
+        let transitionSourceNode = null;
+        let transitionTempTargetPos = { x: 0, y: 0 };
+
+        // Variável de Contexto do Canvas (Nó clicado pelo botão direito)
+        let contextNode = null;
+
+        // Ações Dinâmicas do Prompt Modal
+        let promptAction = null; // 'rename' ou 'add'
+        let promptTargetId = null;
+
+        // Lógica do Modal de Configuração de Transição
+        let modalFromState = null;
+        let modalToState = null;
+        let modalSelectedSymbols = [];
+
+        // Estado do Player de Simulação Passo a Passo
+        let stepString = "";
+        let stepIndex = 0;
+        let stepActiveStates = []; // Lista de IDs de estados ativos
+        let stepHistory = []; // [{ states: [...], transitions: [...] }]
+        let isPlaying = false;
+        let playIntervalTimer = null;
+
+        // Dados para o AFD gerado por determinisação
+        let determinizedJsonString = "";
+
+        // Track de toques (Mobile)
+        let lastTouchPos = { x: 0, y: 0 };
+        let hasUserDragged = false;
+
+        // ----------------- INICIALIZAÇÃO DA PÁGINA -----------------
+        window.addEventListener('load', () => {
+            initTheme();
+            initToolbarSize();
+            setupCanvasSize();
+            if (!loadFromLocalStorage()) {
+                loadExample('ends01'); // Carrega padrão se não houver salvo
+            }
+            
+            // Ouvir tecla Enter no input do modal de prompt
+            document.getElementById('prompt-modal-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    confirmPromptModal();
+                }
+            });
+
+            // Registrar o ResizeObserver para o container do canvas
+            const container = document.getElementById('canvas-container');
+            if (container) {
+                let resizeTimeout;
+                const resizeObserver = new ResizeObserver(() => {
+                    clearTimeout(resizeTimeout);
+                    resizeTimeout = setTimeout(() => {
+                        const sizeChanged = setupCanvasSize();
+                        if (sizeChanged && !hasUserDragged && states.length > 0) {
+                            centerGraphCoordinates();
+                        }
+                        redrawGraph();
+                    }, 50);
+                });
+                resizeObserver.observe(container);
+            }
+        });
+
+        function setupCanvasSize() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return false;
+            const dpr = window.devicePixelRatio || 1;
+            const targetWidth = Math.round(container.clientWidth * dpr);
+            const targetHeight = Math.round(container.clientHeight * dpr);
+            
+            if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+                canvas.width = targetWidth;
+                canvas.height = targetHeight;
+                ctx.scale(dpr, dpr);
+                return true;
+            }
+            return false;
+        }
+
+        // Alertas Customizados (Sem usar alert() nativo)
+        function showAlert(title, msg) {
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').textContent = msg;
+            document.getElementById('custom-alert').classList.remove('hidden');
+        }
+
+        // ----------------- PERSISTÊNCIA (LOCAL STORAGE / JSON) -----------------
+        function saveToLocalStorage() {
+            const data = {
+                alphabet,
+                states,
+                initialStateId,
+                acceptingStateIds,
+                transitions,
+                hasManualLayout: hasUserDragged
+            };
+            localStorage.setItem('modelador_afn_state', JSON.stringify(data));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('modelador_afn_state');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    alphabet = data.alphabet || ['0', '1'];
+                    document.getElementById('alphabet-input').value = alphabet.join(', ');
+                    states = data.states || [];
+                    initialStateId = data.initialStateId || "";
+                    acceptingStateIds = data.acceptingStateIds || [];
+                    transitions = data.transitions || {};
+                    hasUserDragged = data.hasManualLayout || false;
+                    
+                    // Garante que a estrutura das transições esteja correta
+                    states.forEach(s => {
+                        if (!transitions[s.id]) transitions[s.id] = {};
+                        [...alphabet, 'ε'].forEach(sym => {
+                            if (!transitions[s.id][sym]) {
+                                transitions[s.id][sym] = [];
+                            }
+                        });
+                    });
+
+                    if (states.length > 0) {
+                        buildStateTable();
+                        redrawGraph();
+                        return true;
+                    }
+                } catch (e) {
+                    console.error("Erro ao carregar do localStorage", e);
+                }
+            }
+            return false;
+        }
+
+        function exportToJSON() {
+            const data = {
+                alphabet,
+                states,
+                initialStateId,
+                acceptingStateIds,
+                transitions,
+                hasManualLayout: hasUserDragged
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `automato-afn.json`;
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function importFromJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (!data.alphabet || !data.states || !data.transitions) {
+                        throw new Error("Formato inválido de arquivo JSON.");
+                    }
+
+                    stopSimulation();
+                    alphabet = data.alphabet;
+                    document.getElementById('alphabet-input').value = alphabet.join(', ');
+                    states = data.states;
+                    initialStateId = data.initialStateId || "";
+                    acceptingStateIds = data.acceptingStateIds || [];
+                    transitions = data.transitions;
+                    hasUserDragged = data.hasManualLayout || false;
+
+                    // Normalizar transições para garantir arrays de destino
+                    states.forEach(s => {
+                        if (!transitions[s.id]) transitions[s.id] = {};
+                        [...alphabet, 'ε'].forEach(sym => {
+                            if (!Array.isArray(transitions[s.id][sym])) {
+                                transitions[s.id][sym] = transitions[s.id][sym] ? [transitions[s.id][sym]] : [];
+                            }
+                        });
+                    });
+
+                    buildStateTable();
+                    redrawGraph();
+                    saveToLocalStorage();
+                    showAlert("Projeto Carregado", "O autômato foi importado com sucesso!");
+                } catch (err) {
+                    showAlert("Erro de Importação", "Arquivo JSON inválido: " + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // Limpar input
+        }
+
+        function closeAlert() {
+            document.getElementById('custom-alert').classList.add('hidden');
+        }
+
+        // ----------------- MODAL DE PROMPT CUSTOMIZADO E RENOMEAÇÃO -----------------
+        function openPromptModal(title, desc, defaultValue, action, targetId = null) {
+            document.getElementById('prompt-modal-title').textContent = title;
+            document.getElementById('prompt-modal-desc').innerHTML = desc;
+            
+            const input = document.getElementById('prompt-modal-input');
+            input.value = defaultValue;
+            
+            promptAction = action;
+            promptTargetId = targetId;
+            
+            document.getElementById('prompt-modal').classList.remove('hidden');
+            
+            setTimeout(() => {
+                input.focus();
+                input.select();
+            }, 50);
+        }
+
+        function closePromptModal() {
+            document.getElementById('prompt-modal').classList.add('hidden');
+            promptAction = null;
+            promptTargetId = null;
+        }
+
+        function confirmPromptModal() {
+            const inputVal = document.getElementById('prompt-modal-input').value.trim();
+            
+            if (promptAction === 'rename') {
+                const success = renameState(promptTargetId, inputVal);
+                if (success) {
+                    closePromptModal();
+                }
+            } else if (promptAction === 'add') {
+                if (!inputVal) {
+                    showAlert("Erro ao adicionar", "O nome do estado não pode ser vazio.");
+                    return;
+                }
+                const regex = /^[a-zA-Z0-9_-]+$/;
+                if (!regex.test(inputVal)) {
+                    showAlert("Erro ao adicionar", "O nome do estado deve conter apenas letras, números, underlines (_) e hifens (-).");
+                    return;
+                }
+                if (states.some(s => s.id === inputVal)) {
+                    showAlert("Erro ao adicionar", `Já existe um estado chamado "${inputVal}".`);
+                    return;
+                }
+                
+                stopSimulation();
+                addNewState(null, null, inputVal);
+                closePromptModal();
+            }
+        }
+
+        function handleAddStateClick() {
+            stopSimulation();
+            let nextIndex = 0;
+            while (states.some(s => s.id === `q${nextIndex}`)) {
+                nextIndex++;
+            }
+            const defaultId = `q${nextIndex}`;
+            
+            openPromptModal(
+                "Adicionar Estado",
+                "Digite o nome do novo estado:",
+                defaultId,
+                'add'
+            );
+        }
+
+        function contextRenameState() {
+            if (contextNode) {
+                stopSimulation();
+                openPromptModal(
+                    "Renomear Estado",
+                    `Digite o novo nome para o estado <strong class="text-indigo-600 dark:text-indigo-400 font-mono">${contextNode.id}</strong>:`,
+                    contextNode.id,
+                    'rename',
+                    contextNode.id
+                );
+            }
+            hideContextMenu();
+        }
+
+        function renameState(oldId, newId) {
+            newId = newId.trim();
+            if (!newId) {
+                showAlert("Erro ao renomear", "O nome do estado não pode ser vazio.");
+                return false;
+            }
+
+            const regex = /^[a-zA-Z0-9_-]+$/;
+            if (!regex.test(newId)) {
+                showAlert("Erro ao renomear", "O nome do estado deve conter apenas letras, números, underlines (_) e hifens (-).");
+                return false;
+            }
+
+            if (oldId !== newId && states.some(s => s.id === newId)) {
+                showAlert("Erro ao renomear", `Já existe um estado chamado "${newId}".`);
+                return false;
+            }
+
+            saveHistory();
+            stopSimulation();
+
+            // 1. Atualizar o ID do estado na lista de estados
+            const stateObj = states.find(s => s.id === oldId);
+            if (stateObj) {
+                stateObj.id = newId;
+            }
+
+            // 2. Atualizar o initialStateId se necessário
+            if (initialStateId === oldId) {
+                initialStateId = newId;
+            }
+
+            // 3. Atualizar o acceptingStateIds se necessário
+            const idx = acceptingStateIds.indexOf(oldId);
+            if (idx !== -1) {
+                acceptingStateIds[idx] = newId;
+            }
+
+            // 4. Atualizar transições
+            if (transitions[oldId]) {
+                transitions[newId] = transitions[oldId];
+                delete transitions[oldId];
+            }
+
+            // Atualiza destinos de transições que apontavam para este nó
+            Object.keys(transitions).forEach(fromId => {
+                const allSymbols = [...alphabet, 'ε'];
+                allSymbols.forEach(sym => {
+                    if (transitions[fromId][sym]) {
+                        transitions[fromId][sym] = transitions[fromId][sym].map(dest => dest === oldId ? newId : dest);
+                    }
+                });
+            });
+
+            // 5. Atualizar interface, canvas e salvar
+            buildStateTable();
+            redrawGraph();
+            saveToLocalStorage();
+            return true;
+        }
+
+        function updateAlphabet() {
+            const val = document.getElementById('alphabet-input').value;
+            const parsed = val.split(',')
+                             .map(s => s.trim())
+                             .filter(s => s.length > 0 && s !== 'ε'); // Impede 'ε' no alfabeto regular
+            
+            if (parsed.length === 0) {
+                showAlert("Erro de Alfabeto", "O alfabeto precisa conter pelo menos um símbolo válido.");
+                return;
+            }
+
+            saveHistory();
+            alphabet = parsed;
+
+            // Ajustar transições para se adequar ao novo alfabeto (mantendo ε e limpando símbolos removidos)
+            states.forEach(node => {
+                const oldTrans = transitions[node.id] || {};
+                transitions[node.id] = {};
+                
+                // Copia transições dos símbolos que permaneceram no alfabeto
+                alphabet.forEach(sym => {
+                    transitions[node.id][sym] = oldTrans[sym] || [];
+                });
+                
+                // Mantém ε
+                transitions[node.id]['ε'] = oldTrans['ε'] || [];
+            });
+
+            buildStateTable();
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        // Cria e adiciona um novo nó ao array de estados
+        function addNewState(x = null, y = null, customId = null) {
+            saveHistory();
+            let id = customId;
+            if (!id) {
+                let nextIndex = 0;
+                while (states.some(s => s.id === `q${nextIndex}`)) {
+                    nextIndex++;
+                }
+                id = `q${nextIndex}`;
+            }
+            
+            const container = document.getElementById('canvas-container');
+            const padX = 35;
+            const padYTop = 55;
+            const padYBottom = 35;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+
+            if (x === null) {
+                x = (w / 2) + (Math.random() * 100 - 50);
+            }
+            if (y === null) {
+                y = (h / 2) + (Math.random() * 100 - 50);
+            }
+
+            x = Math.max(padX, Math.min(w - padX, x));
+            y = Math.max(padYTop, Math.min(h - padYBottom, y));
+
+            const newState = { id, x, y };
+            states.push(newState);
+
+            // Inicializar transições vazias (sem conexões iniciais no AFN)
+            transitions[id] = {};
+            [...alphabet, 'ε'].forEach(sym => {
+                transitions[id][sym] = [];
+            });
+
+            if (states.length === 1 || !initialStateId) {
+                initialStateId = id;
+            }
+
+            buildStateTable();
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function removeState(id) {
+            if (states.length <= 1) {
+                showAlert("Ação Negada", "O autômato precisa conter pelo menos um estado.");
+                return;
+            }
+
+            saveHistory();
+            selectedStateIds = selectedStateIds.filter(selId => selId !== id);
+            states = states.filter(s => s.id !== id);
+
+            acceptingStateIds = acceptingStateIds.filter(fId => fId !== id);
+
+            if (initialStateId === id && states.length > 0) {
+                initialStateId = states[0].id;
+            }
+
+            // Remover regras associadas do nó de origem
+            delete transitions[id];
+
+            // Remover referências a este estado em todas as transições de destino
+            Object.keys(transitions).forEach(fromId => {
+                const allSymbols = [...alphabet, 'ε'];
+                allSymbols.forEach(sym => {
+                    if (transitions[fromId][sym]) {
+                        transitions[fromId][sym] = transitions[fromId][sym].filter(dest => dest !== id);
+                    }
+                });
+            });
+
+            buildStateTable();
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function toggleAcceptance(id) {
+            saveHistory();
+            const index = acceptingStateIds.indexOf(id);
+            if (index > -1) {
+                acceptingStateIds.splice(index, 1);
+            } else {
+                acceptingStateIds.push(id);
+            }
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function setInitialState(id) {
+            saveHistory();
+            initialStateId = id;
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function toggleTransitionTarget(fromId, sym, toId) {
+            saveHistory();
+            if (!transitions[fromId]) {
+                transitions[fromId] = {};
+            }
+            if (!transitions[fromId][sym]) {
+                transitions[fromId][sym] = [];
+            }
+            
+            const idx = transitions[fromId][sym].indexOf(toId);
+            if (idx > -1) {
+                // Remove
+                transitions[fromId][sym].splice(idx, 1);
+            } else {
+                // Add
+                transitions[fromId][sym].push(toId);
+            }
+            
+            buildStateTable();
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function clearAutomaton() {
+            saveHistory();
+            states = [];
+            acceptingStateIds = [];
+            initialStateId = "";
+            transitions = {};
+            addNewState();
+            saveToLocalStorage();
+        }
+
+        // ----------------- RENDERIZAÇÃO DA TABELA (UI) -----------------
+        function buildStateTable() {
+            const tbody = document.getElementById('state-table-body');
+            tbody.innerHTML = "";
+            document.getElementById('state-count').textContent = states.length;
+
+            states.forEach(node => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-100 dark:border-slate-900/40 hover:bg-slate-100/50 dark:hover:bg-slate-900/20 transition duration-150";
+
+                // Nome do nó com botão de renomear
+                const tdName = document.createElement('td');
+                tdName.className = "py-3 text-slate-800 dark:text-slate-200 code-font font-bold";
+                
+                const nameContainer = document.createElement('div');
+                nameContainer.className = "flex items-center gap-1.5";
+                
+                const spanName = document.createElement('span');
+                spanName.textContent = node.id;
+                nameContainer.appendChild(spanName);
+                
+                const renameBtn = document.createElement('button');
+                renameBtn.className = "text-slate-400 hover:text-indigo-500 transition-colors p-0.5";
+                renameBtn.title = "Renomear estado";
+                renameBtn.onclick = () => {
+                    stopSimulation();
+                    openPromptModal(
+                        "Renomear Estado",
+                        `Digite o novo nome para o estado <strong class="text-indigo-600 dark:text-indigo-400 font-mono">${node.id}</strong>:`,
+                        node.id,
+                        'rename',
+                        node.id
+                    );
+                };
+                renameBtn.innerHTML = `
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                    </svg>
+                `;
+                nameContainer.appendChild(renameBtn);
+                tdName.appendChild(nameContainer);
+                tr.appendChild(tdName);
+
+                // Checkbox Inicial
+                const tdInit = document.createElement('td');
+                tdInit.className = "py-3 text-center";
+                tdInit.innerHTML = `
+                    <input type="radio" name="initial-node" ${initialStateId === node.id ? 'checked' : ''} 
+                           onchange="setInitialState('${node.id}')"
+                           class="w-4 h-4 rounded-full text-indigo-500 focus:ring-indigo-500 bg-slate-100 dark:bg-slate-950 border-slate-300 dark:border-slate-800 cursor-pointer">
+                `;
+                tr.appendChild(tdInit);
+
+                // Checkbox Final (Aceitação)
+                const tdFinal = document.createElement('td');
+                tdFinal.className = "py-3 text-center";
+                tdFinal.innerHTML = `
+                    <input type="checkbox" ${acceptingStateIds.includes(node.id) ? 'checked' : ''} 
+                           onchange="toggleAcceptance('${node.id}')"
+                           class="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-500 bg-slate-100 dark:bg-slate-950 border-slate-300 dark:border-slate-800 cursor-pointer">
+                `;
+                tr.appendChild(tdFinal);
+
+                // Coluna das transições (badges interativos por símbolo, incluindo ε)
+                const tdTrans = document.createElement('td');
+                tdTrans.className = "py-3 pl-3";
+                
+                const wrapper = document.createElement('div');
+                wrapper.className = "flex flex-col gap-2";
+                
+                const allSymbols = [...alphabet, 'ε'];
+                allSymbols.forEach(sym => {
+                    const row = document.createElement('div');
+                    row.className = "flex flex-col sm:flex-row sm:items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 py-1.5 border-b border-slate-100/50 dark:border-slate-900/20";
+                    row.innerHTML = `<span class="min-w-[80px]">Ao ler <strong class="text-indigo-600 dark:text-indigo-400 font-mono">${sym}</strong>:</span>`;
+                    
+                    const pillsContainer = document.createElement('div');
+                    pillsContainer.className = "flex flex-wrap gap-1";
+                    
+                    states.forEach(s => {
+                        const pill = document.createElement('button');
+                        const isTarget = (transitions[node.id]?.[sym] || []).includes(s.id);
+                        pill.type = "button";
+                        pill.className = `px-2 py-0.5 rounded text-[10px] font-bold font-mono transition-all ${
+                            isTarget 
+                            ? "bg-indigo-500 text-white dark:bg-indigo-600 shadow-sm" 
+                            : "bg-slate-100 dark:bg-slate-950 text-slate-400 hover:text-slate-600 dark:hover:text-slate-350 hover:bg-slate-200 dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800/40"
+                        }`;
+                        pill.textContent = s.id;
+                        pill.onclick = () => {
+                            toggleTransitionTarget(node.id, sym, s.id);
+                        };
+                        pillsContainer.appendChild(pill);
+                    });
+                    row.appendChild(pillsContainer);
+                    wrapper.appendChild(row);
+                });
+                tdTrans.appendChild(wrapper);
+                tr.appendChild(tdTrans);
+
+                // Ações de exclusão
+                const tdActions = document.createElement('td');
+                tdActions.className = "py-3 text-center";
+                tdActions.innerHTML = `
+                    <button onclick="removeState('${node.id}')" class="text-rose-600 dark:text-rose-500 hover:text-rose-400 transition" title="Excluir nó">
+                        Excluir
+                    </button>
+                `;
+                tr.appendChild(tdActions);
+
+                tbody.appendChild(tr);
+            });
+            runDiagnostics();
+        }
+
+        // ----------------- VALIDADOR DE DIAGNÓSTICOS DE CONSISTÊNCIA -----------------
+        function runDiagnostics() {
+            const container = document.getElementById('validator-status');
+            if (!container) return;
+            container.innerHTML = "";
+
+            const errors = [];
+            const warnings = [];
+
+            // 1. Verificar Estado Inicial
+            if (!initialStateId || !states.some(s => s.id === initialStateId)) {
+                errors.push("Nenhum estado inicial definido.");
+            }
+
+            // 2. Verificar Estados de Aceitação
+            const validAccepting = acceptingStateIds.filter(fId => states.some(s => s.id === fId));
+            if (validAccepting.length === 0) {
+                warnings.push("Nenhum estado final (de aceitação) definido.");
+            }
+
+            // 3. Conectividade / Estados Inalcançáveis no AFN
+            if (initialStateId && states.some(s => s.id === initialStateId)) {
+                const reachable = new Set();
+                const queue = [initialStateId];
+                
+                // Aplica epsilon-closure inicial
+                const initialClosure = epsilonClosure([initialStateId]);
+                initialClosure.forEach(s => {
+                    reachable.add(s);
+                    if (s !== initialStateId) queue.push(s);
+                });
+                reachable.add(initialStateId);
+
+                while (queue.length > 0) {
+                    const curr = queue.shift();
+                    const allSymbols = [...alphabet, 'ε'];
+                    allSymbols.forEach(sym => {
+                        const dests = transitions[curr]?.[sym] || [];
+                        dests.forEach(dest => {
+                            if (states.some(s => s.id === dest)) {
+                                // Aplica fechamento-ε do destino
+                                const closure = epsilonClosure([dest]);
+                                closure.forEach(cl => {
+                                    if (!reachable.has(cl)) {
+                                        reachable.add(cl);
+                                        queue.push(cl);
+                                    }
+                                });
+                            }
+                        });
+                    });
+                }
+
+                const unreachable = states.filter(s => !reachable.has(s.id));
+                if (unreachable.length > 0) {
+                    const names = unreachable.map(s => `<b>${s.id}</b>`).join(", ");
+                    warnings.push(`Estado(s) inalcançável(is) a partir do inicial (incluindo caminhos ε): ${names}.`);
+                }
+            }
+
+            // Renderizar resultados
+            if (errors.length === 0 && warnings.length === 0) {
+                const item = document.createElement('div');
+                item.className = "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2.5 rounded-xl text-xs flex items-center gap-2 font-medium";
+                item.innerHTML = `
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>AFN estruturado corretamente! Pronto para simulação.</span>
+                `;
+                container.appendChild(item);
+            } else {
+                errors.forEach(err => {
+                    const item = document.createElement('div');
+                    item.className = "text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-3 py-2 rounded-xl text-xs flex items-start gap-2 font-medium";
+                    item.innerHTML = `
+                        <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                        <span>${err}</span>
+                    `;
+                    container.appendChild(item);
+                });
+
+                warnings.forEach(warn => {
+                    const item = document.createElement('div');
+                    item.className = "text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-2 rounded-xl text-xs flex items-start gap-2 font-medium";
+                    item.innerHTML = `
+                        <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>${warn}</span>
+                    `;
+                    container.appendChild(item);
+                });
+            }
+        }
+
+        // ----------------- DETERMINISAÇÃO DE AFN (CONVERSÃO PARA AFD) -----------------
+        function determinizeAutomaton() {
+            if (states.length === 0) return;
+            if (!initialStateId || !states.some(s => s.id === initialStateId)) {
+                showAlert("Erro de Validação", "Por favor, defina um estado inicial antes de realizar a determinisação.");
+                return;
+            }
+
+            // Fechamento-ε do estado inicial como estado inicial do AFD
+            const dfaInitialSet = epsilonClosure([initialStateId]);
+            dfaInitialSet.sort();
+            const dfaInitialKey = dfaInitialSet.join(',');
+
+            const dfaStates = []; // Lista de conjuntos de estados (ordenados)
+            const dfaStatesMap = {}; // key -> { id: "p0", label: "q0,q1", set: [...] }
+            const dfaTransitions = {}; // sourceId -> { symbol: destId }
+            
+            const queue = [dfaInitialSet];
+            dfaStatesMap[dfaInitialKey] = {
+                id: 'p0',
+                label: dfaInitialKey || '{}',
+                set: dfaInitialSet
+            };
+            dfaStates.push(dfaInitialSet);
+
+            let stateCounter = 1;
+
+            while (queue.length > 0) {
+                const currentSet = queue.shift();
+                const currentKey = currentSet.join(',');
+                const currentDfaState = dfaStatesMap[currentKey];
+
+                dfaTransitions[currentDfaState.id] = {};
+
+                // Para cada símbolo regular do alfabeto (não inclui ε)
+                alphabet.forEach(sym => {
+                    const reached = new Set();
+                    currentSet.forEach(s => {
+                        const targets = transitions[s]?.[sym] || [];
+                        targets.forEach(t => reached.add(t));
+                    });
+
+                    const closure = epsilonClosure(Array.from(reached));
+                    closure.sort();
+                    const destKey = closure.join(',');
+
+                    if (closure.length > 0) {
+                        if (!dfaStatesMap.hasOwnProperty(destKey)) {
+                            const newId = `p${stateCounter++}`;
+                            dfaStatesMap[destKey] = {
+                                id: newId,
+                                label: destKey,
+                                set: closure
+                            };
+                            dfaStates.push(closure);
+                            queue.push(closure);
+                        }
+                        dfaTransitions[currentDfaState.id][sym] = dfaStatesMap[destKey].id;
+                    }
+                });
+            }
+
+            // Montar a estrutura de dados JSON compatível com o modelador de AFD
+            const generatedDfaStates = [];
+            const keys = Object.keys(dfaStatesMap);
+            const numStates = keys.length;
+            const cx = 350, cy = 200, r = 150;
+            
+            keys.forEach((key, idx) => {
+                const ds = dfaStatesMap[key];
+                const theta = (2 * Math.PI * idx) / numStates - Math.PI / 2;
+                generatedDfaStates.push({
+                    id: ds.id,
+                    label: ds.label,
+                    x: Math.round(cx + r * Math.cos(theta)),
+                    y: Math.round(cy + r * Math.sin(theta))
+                });
+            });
+
+            // Mapeia estados de aceitação: qualquer subconjunto que contenha pelo menos um final do AFN
+            const generatedDfaAccepting = [];
+            keys.forEach(key => {
+                const ds = dfaStatesMap[key];
+                const containsAccepting = ds.set.some(s => acceptingStateIds.includes(s));
+                if (containsAccepting) {
+                    generatedDfaAccepting.push(ds.id);
+                }
+            });
+
+            const dfaData = {
+                alphabet: [...alphabet],
+                states: generatedDfaStates.map(s => ({ id: s.id, x: s.x, y: s.y })),
+                initialStateId: dfaStatesMap[dfaInitialKey].id,
+                acceptingStateIds: generatedDfaAccepting,
+                transitions: {},
+                hasManualLayout: false
+            };
+
+            // Preenche transições completas. Caso falte destino, redireciona para um estado lixeira 'pTrap'
+            let needsTrap = false;
+            generatedDfaStates.forEach(s => {
+                dfaData.transitions[s.id] = {};
+                alphabet.forEach(sym => {
+                    const dest = dfaTransitions[s.id]?.[sym];
+                    if (dest) {
+                        dfaData.transitions[s.id][sym] = dest;
+                    } else {
+                        needsTrap = true;
+                        dfaData.transitions[s.id][sym] = 'pTrap';
+                    }
+                });
+            });
+
+            if (needsTrap) {
+                dfaData.states.push({ id: 'pTrap', x: 350, y: 380 });
+                dfaData.transitions['pTrap'] = {};
+                alphabet.forEach(sym => {
+                    dfaData.transitions['pTrap'][sym] = 'pTrap';
+                });
+            }
+
+            // Exibir código JSON
+            const jsonStr = JSON.stringify(dfaData, null, 2);
+            document.getElementById('determinize-code-textarea').value = jsonStr;
+            determinizedJsonString = jsonStr;
+
+            // Abrir modal de determinisação
+            document.getElementById('determinize-modal').classList.remove('hidden');
+        }
+
+        function closeDeterminizeModal() {
+            document.getElementById('determinize-modal').classList.add('hidden');
+        }
+
+        function copyDeterminizedJSON() {
+            const textarea = document.getElementById('determinize-code-textarea');
+            textarea.select();
+            document.execCommand('copy');
+            
+            const btn = document.getElementById('copy-determinized-btn');
+            if (btn) {
+                btn.innerHTML = "✓ Copiado!";
+                btn.className = "bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow-md shadow-emerald-500/10";
+                
+                setTimeout(() => {
+                    btn.innerHTML = "Copiar JSON";
+                    btn.className = "bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow-md";
+                }, 2000);
+            }
+        }
+
+        function downloadDeterminizedJSON() {
+            const blob = new Blob([determinizedJsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `automato-afd-determinizado.json`;
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // ----------------- MOTOR DE DRAWING (CANVAS) -----------------
+        function redrawGraph(simActiveState = null) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid(ctx);
+            drawTransitions(ctx, simActiveState);
+            drawStates(ctx, simActiveState);
+        }
+
+        function drawGrid(c) {
+            const dark = isDarkTheme();
+            c.strokeStyle = dark ? '#0f172a' : '#f1f5f9';
+            c.lineWidth = 1;
+            const gridSpacing = 40;
+            const w = canvas.width / (window.devicePixelRatio || 1);
+            const h = canvas.height / (window.devicePixelRatio || 1);
+
+            for (let x = 0; x < w; x += gridSpacing) {
+                c.beginPath();
+                c.moveTo(x, 0);
+                c.lineTo(x, h);
+                c.stroke();
+            }
+            for (let y = 0; y < h; y += gridSpacing) {
+                c.beginPath();
+                c.moveTo(0, y);
+                c.lineTo(w, y);
+                c.stroke();
+            }
+        }
+
+        function drawTransitions(c, simActiveState) {
+            states.forEach(fromNode => {
+                // Agrupa transições por nó de destino
+                const destMap = {}; // { 'destId': ['0', '1', 'ε'] }
+                const allSymbols = [...alphabet, 'ε'];
+                allSymbols.forEach(sym => {
+                    const dests = transitions[fromNode.id]?.[sym] || [];
+                    dests.forEach(toId => {
+                        if (!destMap[toId]) destMap[toId] = [];
+                        if (!destMap[toId].includes(sym)) {
+                            destMap[toId].push(sym);
+                        }
+                    });
+                });
+
+                Object.keys(destMap).forEach(toId => {
+                    const toNode = states.find(s => s.id === toId);
+                    if (!toNode) return;
+
+                    const label = destMap[toId].join(', ');
+                    
+                    // Verifica se a transição está ativa no passo de simulação
+                    let isTransitionActive = false;
+                    if (simActiveState && simActiveState.activeTransitions) {
+                        isTransitionActive = simActiveState.activeTransitions.some(t => t.from === fromNode.id && t.to === toId);
+                    }
+
+                    if (fromNode.id === toId) {
+                        drawSelfLoop(c, fromNode, label, isTransitionActive);
+                    } else {
+                        // Verifica se existe transição bidirecional (em qualquer símbolo) para arquear a linha
+                        const reverseExists = transitions[toId] && Object.keys(transitions[toId]).some(sym => (transitions[toId][sym] || []).includes(fromNode.id));
+                        drawEdge(c, fromNode, toNode, label, reverseExists, isTransitionActive);
+                    }
+                });
+            });
+        }
+
+        function drawSelfLoop(c, node, label, isActive) {
+            const dark = isDarkTheme();
+            const x = node.x;
+            const y = node.y - nodeRadius;
+
+            // Roxo/Indigo em caso de ativação
+            const lineStroke = isActive ? (dark ? '#a5b4fc' : '#4f46e5') : '#64748b';
+            const textFill = isActive ? (dark ? '#a5b4fc' : '#4338ca') : (dark ? '#f8fafc' : '#334155');
+
+            c.strokeStyle = lineStroke;
+            c.lineWidth = isActive ? 3 : 1.5;
+            c.fillStyle = textFill;
+
+            c.beginPath();
+            c.arc(x, y - 12, 17, Math.PI * 0.1, Math.PI * 0.9, true);
+            c.stroke();
+
+            const arrowAngle = Math.PI * 0.1;
+            const arrowX = x + 15 * Math.cos(arrowAngle);
+            const arrowY = y - 9 + 15 * Math.sin(arrowAngle);
+            drawArrowHead(c, arrowX, arrowY, Math.PI * 0.62);
+
+            c.font = "bold 13px 'Fira Code', monospace";
+            c.textAlign = 'center';
+            c.fillText(label, x, y - 32);
+        }
+
+        function drawEdge(c, from, to, label, curved, isActive) {
+            const dark = isDarkTheme();
+            const dx = to.x - from.x;
+            const dy = to.y - from.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            const ux = dx / dist;
+            const uy = dy / dist;
+
+            const px = -uy;
+            const py = ux;
+
+            const lineStroke = isActive ? (dark ? '#a5b4fc' : '#4f46e5') : '#64748b';
+            const textFill = isActive ? (dark ? '#a5b4fc' : '#4338ca') : (dark ? '#f8fafc' : '#334155');
+
+            c.strokeStyle = lineStroke;
+            c.lineWidth = isActive ? 3 : 1.5;
+            c.fillStyle = textFill;
+
+            if (curved) {
+                const bend = 24; 
+                const midX = (from.x + to.x) / 2 + px * bend;
+                const midY = (from.y + to.y) / 2 + py * bend;
+
+                const targetX = to.x - ux * nodeRadius + px * 6;
+                const targetY = to.y - uy * nodeRadius + py * 6;
+                const startX = from.x + ux * nodeRadius + px * 6;
+                const startY = from.y + uy * nodeRadius + py * 6;
+
+                c.beginPath();
+                c.moveTo(startX, startY);
+                c.quadraticCurveTo(midX, midY, targetX, targetY);
+                c.stroke();
+
+                const angle = Math.atan2(targetY - midY, targetX - midX);
+                drawArrowHead(c, targetX, targetY, angle);
+
+                c.font = "bold 13px 'Fira Code', monospace";
+                c.textAlign = 'center';
+                c.fillText(label, midX + px * 4, midY + py * 4 + 4);
+            } else {
+                const startX = from.x + ux * nodeRadius;
+                const startY = from.y + uy * nodeRadius;
+                const endX = to.x - ux * nodeRadius;
+                const endY = to.y - uy * nodeRadius;
+
+                c.beginPath();
+                c.moveTo(startX, startY);
+                c.lineTo(endX, endY);
+                c.stroke();
+
+                const angle = Math.atan2(endY - startY, endX - startX);
+                drawArrowHead(c, endX, endY, angle);
+
+                const textX = (startX + endX) / 2 - px * 10;
+                const textY = (startY + endY) / 2 - py * 10 + 4;
+                c.font = "bold 13px 'Fira Code', monospace";
+                c.textAlign = 'center';
+                c.fillText(label, textX, textY);
+            }
+        }
+
+        function drawArrowHead(c, x, y, angle) {
+            c.beginPath();
+            c.moveTo(x, y);
+            c.lineTo(x - 10 * Math.cos(angle - 0.35), y - 10 * Math.sin(angle - 0.35));
+            c.lineTo(x - 8 * Math.cos(angle), y - 8 * Math.sin(angle));
+            c.lineTo(x - 10 * Math.cos(angle + 0.35), y - 10 * Math.sin(angle + 0.35));
+            c.closePath();
+            c.fill();
+        }
+
+        function drawStates(c, simActiveState) {
+            const dark = isDarkTheme();
+            states.forEach(node => {
+                const isCurrent = simActiveState && simActiveState.currentStates && simActiveState.currentStates.includes(node.id);
+                const isInitial = (node.id === initialStateId);
+                const isFinal = acceptingStateIds.includes(node.id);
+
+                let strokeStyle = '#64748b';
+                let glowColor = 'transparent';
+
+                if (isCurrent) {
+                    strokeStyle = dark ? '#a5b4fc' : '#4f46e5';
+                    glowColor = dark ? 'rgba(165, 180, 252, 0.25)' : 'rgba(79, 70, 229, 0.15)';
+                } else if (isFinal) {
+                    strokeStyle = dark ? '#34d399' : '#047857';
+                }
+
+                // Desenhar anel de brilho
+                if (isCurrent) {
+                    c.beginPath();
+                    c.arc(node.x, node.y, nodeRadius + 5, 0, Math.PI * 2);
+                    c.fillStyle = glowColor;
+                    c.fill();
+                }
+
+                // Desenhar anel de seleção
+                const isSelected = selectedStateIds.includes(node.id);
+                if (isSelected) {
+                    c.save();
+                    c.beginPath();
+                    c.arc(node.x, node.y, nodeRadius + 5, 0, Math.PI * 2);
+                    c.strokeStyle = dark ? '#818cf8' : '#4f46e5';
+                    c.lineWidth = 2;
+                    c.setLineDash([4, 3]);
+                    c.stroke();
+                    c.restore();
+                }
+
+                // Círculo principal
+                c.beginPath();
+                c.arc(node.x, node.y, nodeRadius, 0, Math.PI * 2);
+                c.fillStyle = dark ? '#1e293b' : '#ffffff';
+                c.fill();
+                c.strokeStyle = strokeStyle;
+                c.lineWidth = isCurrent ? 3 : (isInitial ? 2.5 : 1.5);
+                c.stroke();
+
+                // Desenha círculo duplo se for de aceitação
+                if (isFinal) {
+                    c.beginPath();
+                    c.arc(node.x, node.y, nodeRadius - 5, 0, Math.PI * 2);
+                    c.strokeStyle = strokeStyle;
+                    c.lineWidth = 1;
+                    c.stroke();
+                }
+
+                // Seta de estado inicial
+                if (isInitial) {
+                    c.strokeStyle = dark ? '#64748b' : '#475569';
+                    c.lineWidth = 2;
+                    c.fillStyle = dark ? '#64748b' : '#475569';
+                    
+                    const startX = node.x - nodeRadius - 30;
+                    const endX = node.x - nodeRadius;
+                    c.beginPath();
+                    c.moveTo(startX, node.y);
+                    c.lineTo(endX, node.y);
+                    c.stroke();
+                    
+                    drawArrowHead(c, endX, node.y, 0);
+                }
+
+                // Rótulo do estado
+                c.fillStyle = isCurrent ? (dark ? '#a5b4fc' : '#4338ca') : (dark ? '#ffffff' : '#0f172a');
+                const fontSize = getNodeFontSize(c, node.id, 14, nodeRadius);
+                c.font = `bold ${fontSize}px 'Fira Code', monospace`;
+                c.textAlign = 'center';
+                c.fillText(node.id, node.x, node.y + (fontSize / 3));
+            });
+        }
+
+        // ----------------- ARRASTAR E SOLTAR E GESTOS NO CANVAS -----------------
+        canvas.addEventListener('mousedown', handleMouseDown);
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('mouseup', handleMouseUp);
+        canvas.addEventListener('mouseleave', handleMouseUp);
+        canvas.addEventListener('dblclick', handleDoubleClick);
+        canvas.addEventListener('contextmenu', handleContextMenu);
+
+        canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+        canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+        canvas.addEventListener('touchend', handleTouchEnd);
+
+        function getCanvasMousePos(evt) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: evt.clientX - rect.left,
+                y: evt.clientY - rect.top
+            };
+        }
+
+        function handleMouseDown(evt) {
+            const pos = getCanvasMousePos(evt);
+            const clickedNode = states.find(s => {
+                const dist = Math.sqrt((s.x - pos.x) ** 2 + (s.y - pos.y) ** 2);
+                return dist <= nodeRadius + 10;
+            });
+
+            if (clickedNode) {
+                saveHistory();
+                if (evt.shiftKey || canvasMode === 'transition') {
+                    isDrawingTransition = true;
+                    transitionSourceNode = clickedNode;
+                    transitionTempTargetPos = { x: pos.x, y: pos.y };
+                } else {
+                    const isCtrl = evt.ctrlKey || evt.metaKey;
+                    if (isCtrl) {
+                        if (selectedStateIds.includes(clickedNode.id)) {
+                            selectedStateIds = selectedStateIds.filter(id => id !== clickedNode.id);
+                        } else {
+                            selectedStateIds.push(clickedNode.id);
+                        }
+                    } else {
+                        if (!selectedStateIds.includes(clickedNode.id)) {
+                            selectedStateIds = [clickedNode.id];
+                        }
+                    }
+                    
+                    selectedNode = clickedNode;
+                    isDragging = true;
+                    dragStartPos = { x: pos.x, y: pos.y };
+                    initialSelectedPositions = states
+                        .filter(s => selectedStateIds.includes(s.id))
+                        .map(s => ({ id: s.id, x: s.x, y: s.y }));
+                }
+                hideContextMenu();
+            } else {
+                selectedStateIds = [];
+                hideContextMenu();
+            }
+            redrawGraph();
+        }
+
+        function handleMouseMove(evt) {
+            const pos = getCanvasMousePos(evt);
+            
+            if (isDrawingTransition && transitionSourceNode) {
+                transitionTempTargetPos = { x: pos.x, y: pos.y };
+                redrawGraph();
+                return;
+            }
+
+            if (!isDragging || !selectedNode) return;
+            
+            hasUserDragged = true;
+            
+            const padX = 35;
+            const padYTop = 55;
+            const padYBottom = 35;
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+
+            const dx = pos.x - dragStartPos.x;
+            const dy = pos.y - dragStartPos.y;
+
+            initialSelectedPositions.forEach(initPos => {
+                const s = states.find(node => node.id === initPos.id);
+                if (s) {
+                    s.x = Math.max(padX, Math.min(w - padX, initPos.x + dx));
+                    s.y = Math.max(padYTop, Math.min(h - padYBottom, initPos.y + dy));
+                }
+            });
+
+            redrawGraph();
+        }
+
+        function handleMouseUp(evt) {
+            if (isDrawingTransition && transitionSourceNode) {
+                isDrawingTransition = false;
+                const pos = getCanvasMousePos(evt);
+                const targetNode = states.find(s => {
+                    const dist = Math.sqrt((s.x - pos.x) ** 2 + (s.y - pos.y) ** 2);
+                    return dist <= nodeRadius + 10;
+                });
+                
+                if (targetNode) {
+                    openTransitionConfigModal(transitionSourceNode.id, targetNode.id);
+                }
+                
+                transitionSourceNode = null;
+                redrawGraph();
+            }
+
+            if (isDragging) {
+                isDragging = false;
+                selectedNode = null;
+                saveToLocalStorage();
+            }
+        }
+
+        function handleDoubleClick(evt) {
+            const pos = getCanvasMousePos(evt);
+            const clickedNode = states.find(s => {
+                const dist = Math.sqrt((s.x - pos.x) ** 2 + (s.y - pos.y) ** 2);
+                return dist <= nodeRadius + 10;
+            });
+
+            if (clickedNode) {
+                toggleAcceptance(clickedNode.id);
+                buildStateTable();
+            } else {
+                addNewState(pos.x, pos.y);
+            }
+        }
+
+        // ----------------- MENU DE CONTEXTO DO CANVAS (BOTÃO DIREITO) -----------------
+        function handleContextMenu(evt) {
+            evt.preventDefault();
+            const pos = getCanvasMousePos(evt);
+            const clickedNode = states.find(s => {
+                const dist = Math.sqrt((s.x - pos.x) ** 2 + (s.y - pos.y) ** 2);
+                return dist <= nodeRadius + 10;
+            });
+
+            const menu = document.getElementById('canvas-context-menu');
+            if (clickedNode) {
+                contextNode = clickedNode;
+                menu.style.left = `${evt.clientX + 5}px`;
+                menu.style.top = `${evt.clientY + 5}px`;
+                menu.classList.remove('hidden');
+            } else {
+                hideContextMenu();
+            }
+        }
+
+        function hideContextMenu() {
+            const menu = document.getElementById('canvas-context-menu');
+            menu.classList.add('hidden');
+            contextNode = null;
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('canvas-context-menu');
+            if (menu && !menu.contains(e.target)) {
+                hideContextMenu();
+            }
+        });
+
+        function contextSetInitial() {
+            if (contextNode) {
+                setInitialState(contextNode.id);
+                buildStateTable();
+            }
+            hideContextMenu();
+        }
+
+        function contextToggleAcceptance() {
+            if (contextNode) {
+                toggleAcceptance(contextNode.id);
+                buildStateTable();
+            }
+            hideContextMenu();
+        }
+
+        function contextDeleteState() {
+            if (contextNode) {
+                removeState(contextNode.id);
+            }
+            hideContextMenu();
+        }
+
+        // ----------------- ALTERNADOR DE MODO DO CANVAS (DESENHAR/MOVER) -----------------
+        function toggleDrawMode() {
+            const btn = document.getElementById('btn-draw-mode');
+            const indicator = document.getElementById('draw-mode-indicator');
+            const icon = document.getElementById('draw-mode-icon');
+            const label = btn.querySelector('.btn-text');
+            
+            if (canvasMode === 'drag') {
+                canvasMode = 'transition';
+                indicator.className = "w-2 h-2 rounded-full bg-indigo-500 animate-pulse";
+                btn.classList.add('border-indigo-500', 'text-indigo-500');
+                btn.title = "Criar Transições (ou use Shift+Arrastar)";
+                if (label) label.textContent = "Criar Transições";
+                if (icon) {
+                    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>';
+                }
+            } else {
+                canvasMode = 'drag';
+                indicator.className = "w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500";
+                btn.classList.remove('border-indigo-500', 'text-indigo-500');
+                btn.title = "Mover Nós (ou use Shift+Arrastar)";
+                if (label) label.textContent = "Mover Nós";
+                if (icon) {
+                    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path>';
+                }
+            }
+        }
+
+        // Eventos móveis adaptados
+        function handleTouchStart(evt) {
+            if (evt.touches.length === 0) return;
+            const touch = evt.touches[0];
+            lastTouchPos = getCanvasMousePos(touch);
+            
+            const clickedNode = states.find(s => {
+                const dist = Math.sqrt((s.x - lastTouchPos.x) ** 2 + (s.y - lastTouchPos.y) ** 2);
+                return dist <= nodeRadius + 15;
+            });
+            if (clickedNode) {
+                evt.preventDefault();
+                handleMouseDown(touch);
+            }
+        }
+
+        function handleTouchMove(evt) {
+            if (evt.touches.length === 0) return;
+            const touch = evt.touches[0];
+            lastTouchPos = getCanvasMousePos(touch);
+            if (isDragging || isDrawingTransition) {
+                evt.preventDefault();
+                handleMouseMove(touch);
+            }
+        }
+
+        function handleTouchEnd(evt) {
+            if (isDrawingTransition && transitionSourceNode) {
+                isDrawingTransition = false;
+                const targetNode = states.find(s => {
+                    const dist = Math.sqrt((s.x - lastTouchPos.x) ** 2 + (s.y - lastTouchPos.y) ** 2);
+                    return dist <= nodeRadius + 15;
+                });
+                
+                if (targetNode) {
+                    openTransitionConfigModal(transitionSourceNode.id, targetNode.id);
+                }
+                transitionSourceNode = null;
+                redrawGraph();
+            }
+
+            if (isDragging) {
+                isDragging = false;
+                selectedNode = null;
+                saveToLocalStorage();
+            }
+        }
+
+        function autoLayoutCircle() {
+            let targets;
+            if (selectedStateIds.length <= 1) {
+                targets = states;
+            } else {
+                targets = states.filter(s => selectedStateIds.includes(s.id));
+            }
+            
+            if (targets.length === 0) return;
+            saveHistory();
+
+            let minX = Infinity, maxX = -Infinity;
+            let minY = Infinity, maxY = -Infinity;
+            targets.forEach(s => {
+                if (s.x < minX) minX = s.x;
+                if (s.x > maxX) maxX = s.x;
+                if (s.y < minY) minY = s.y;
+                if (s.y > maxY) maxY = s.y;
+            });
+            const cx = minX === Infinity ? canvas.clientWidth / 2 : (minX + maxX) / 2;
+            const cy = minY === Infinity ? canvas.clientHeight / 2 : (minY + maxY) / 2;
+
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            const layoutRadius = targets.length <= 1 ? 0 : Math.min(w, h) * 0.28;
+
+            targets.sort((a, b) => a.id.localeCompare(b.id));
+
+            targets.forEach((node, idx) => {
+                const theta = (2 * Math.PI * idx) / targets.length - Math.PI / 2;
+                node.x = cx + layoutRadius * Math.cos(theta);
+                node.y = cy + layoutRadius * Math.sin(theta);
+            });
+
+            if (targets.length === states.length) {
+                hasUserDragged = false;
+            } else {
+                hasUserDragged = true;
+            }
+
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        // ----------------- EXPORTAÇÃO PARA PNG (ALTA RESOLUÇÃO) -----------------
+        function exportToPNG(theme) {
+            const tempCanvas = document.createElement('canvas');
+            const dpr = 2; // Duplica resolução para LaTeX / Impressão
+            tempCanvas.width = canvas.width * dpr / (window.devicePixelRatio || 1);
+            tempCanvas.height = canvas.height * dpr / (window.devicePixelRatio || 1);
+            
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.scale(dpr, dpr);
+
+            let bgStyle = "transparent";
+            let stateLabelColor = "#f1f5f9";
+            let stateBorderColor = "#475569";
+            let transitionColor = "#64748b";
+            let textFontColor = "#94a3b8";
+
+            if (theme === 'dark') {
+                bgStyle = "#0f172a";
+            } else if (theme === 'light') {
+                bgStyle = "#ffffff";
+                stateLabelColor = "#0f172a";
+                stateBorderColor = "#94a3b8";
+                transitionColor = "#475569";
+                textFontColor = "#1e293b";
+            }
+
+            if (bgStyle !== "transparent") {
+                tempCtx.fillStyle = bgStyle;
+                tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+            }
+
+            // Desenha as transições no canvas de exportação
+            states.forEach(fromNode => {
+                const destMap = {};
+                const allSymbols = [...alphabet, 'ε'];
+                allSymbols.forEach(sym => {
+                    const dests = transitions[fromNode.id]?.[sym] || [];
+                    dests.forEach(toId => {
+                        if (!destMap[toId]) destMap[toId] = [];
+                        if (!destMap[toId].includes(sym)) {
+                            destMap[toId].push(sym);
+                        }
+                    });
+                });
+
+                Object.keys(destMap).forEach(toId => {
+                    const toNode = states.find(s => s.id === toId);
+                    if (!toNode) return;
+
+                    const label = destMap[toId].join(', ');
+                    tempCtx.strokeStyle = transitionColor;
+                    tempCtx.lineWidth = 1.5;
+                    tempCtx.fillStyle = textFontColor;
+
+                    if (fromNode.id === toId) {
+                        const x = fromNode.x;
+                        const y = fromNode.y - nodeRadius;
+                        tempCtx.beginPath();
+                        tempCtx.arc(x, y - 12, 17, Math.PI * 0.1, Math.PI * 0.9, true);
+                        tempCtx.stroke();
+                        
+                        const arrowAngle = Math.PI * 0.1;
+                        const arrowX = x + 15 * Math.cos(arrowAngle);
+                        const arrowY = y - 10 + 15 * Math.sin(arrowAngle);
+                        drawArrowHead(tempCtx, arrowX, arrowY, Math.PI * 0.62);
+
+                        tempCtx.font = "bold 13px 'Fira Code', monospace";
+                        tempCtx.textAlign = 'center';
+                        tempCtx.fillText(label, x, y - 32);
+                    } else {
+                        const reverseExists = transitions[toId] && Object.keys(transitions[toId]).some(sym => (transitions[toId][sym] || []).includes(fromNode.id));
+                        const dx = toNode.x - fromNode.x;
+                        const dy = toNode.y - fromNode.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const ux = dx / dist;
+                        const uy = dy / dist;
+                        const px = -uy;
+                        const py = ux;
+
+                        if (reverseExists) {
+                            const bend = 24;
+                            const midX = (fromNode.x + toNode.x) / 2 + px * bend;
+                            const midY = (fromNode.y + toNode.y) / 2 + py * bend;
+                            const targetX = toNode.x - ux * nodeRadius + px * 6;
+                            const targetY = toNode.y - uy * nodeRadius + py * 6;
+                            const startX = fromNode.x + ux * nodeRadius + px * 6;
+                            const startY = fromNode.y + uy * nodeRadius + py * 6;
+
+                            tempCtx.beginPath();
+                            tempCtx.moveTo(startX, startY);
+                            tempCtx.quadraticCurveTo(midX, midY, targetX, targetY);
+                            tempCtx.stroke();
+
+                            const angle = Math.atan2(targetY - midY, targetX - midX);
+                            drawArrowHead(tempCtx, targetX, targetY, angle);
+
+                            tempCtx.font = "bold 13px 'Fira Code', monospace";
+                            tempCtx.textAlign = 'center';
+                            tempCtx.fillText(label, midX + px * 4, midY + py * 4 + 4);
+                        } else {
+                            const startX = fromNode.x + ux * nodeRadius;
+                            const startY = fromNode.y + uy * nodeRadius;
+                            const endX = toNode.x - ux * nodeRadius;
+                            const endY = toNode.y - uy * nodeRadius;
+
+                            tempCtx.beginPath();
+                            tempCtx.moveTo(startX, startY);
+                            tempCtx.lineTo(endX, endY);
+                            tempCtx.stroke();
+
+                            const angle = Math.atan2(endY - startY, endX - startX);
+                            drawArrowHead(tempCtx, endX, endY, angle);
+
+                            const textX = (startX + endX) / 2 - px * 10;
+                            const textY = (startY + endY) / 2 - py * 10 + 4;
+                            tempCtx.font = "bold 13px 'Fira Code', monospace";
+                            tempCtx.textAlign = 'center';
+                            tempCtx.fillText(label, textX, textY);
+                        }
+                    }
+                });
+            });
+
+            // Desenha os estados no canvas de exportação
+            states.forEach(node => {
+                const isInitial = (node.id === initialStateId);
+                const isFinal = acceptingStateIds.includes(node.id);
+                const borderC = isFinal ? '#10b981' : stateBorderColor;
+
+                tempCtx.beginPath();
+                tempCtx.arc(node.x, node.y, nodeRadius, 0, Math.PI * 2);
+                tempCtx.fillStyle = theme === 'light' ? '#ffffff' : '#1e293b';
+                tempCtx.fill();
+                tempCtx.strokeStyle = borderC;
+                tempCtx.lineWidth = isInitial ? 2.5 : 1.5;
+                tempCtx.stroke();
+
+                if (isFinal) {
+                    tempCtx.beginPath();
+                    tempCtx.arc(node.x, node.y, nodeRadius - 5, 0, Math.PI * 2);
+                    tempCtx.strokeStyle = borderC;
+                    tempCtx.lineWidth = 1;
+                    tempCtx.stroke();
+                }
+
+                if (isInitial) {
+                    tempCtx.strokeStyle = transitionColor;
+                    tempCtx.lineWidth = 2;
+                    tempCtx.fillStyle = transitionColor;
+                    const startX = node.x - nodeRadius - 30;
+                    const endX = node.x - nodeRadius;
+                    tempCtx.beginPath();
+                    tempCtx.moveTo(startX, node.y);
+                    tempCtx.lineTo(endX, node.y);
+                    tempCtx.stroke();
+                    drawArrowHead(tempCtx, endX, node.y, 0);
+                }
+
+                tempCtx.fillStyle = stateLabelColor;
+                const fontSize = getNodeFontSize(tempCtx, node.id, 14, nodeRadius);
+                tempCtx.font = `bold ${fontSize}px 'Fira Code', monospace`;
+                tempCtx.textAlign = 'center';
+                tempCtx.fillText(node.id, node.x, node.y + (fontSize / 3));
+            });
+
+            const link = document.createElement('a');
+            link.download = `afn-${theme}-export.png`;
+            link.href = tempCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // ----------------- EXPORTAÇÃO PARA LATEX (TIKZ) -----------------
+        function exportToTikZ() {
+            if (states.length === 0) return;
+
+            let minX = Infinity, maxX = -Infinity;
+            let minY = Infinity, maxY = -Infinity;
+            states.forEach(s => {
+                if (s.x < minX) minX = s.x;
+                if (s.x > maxX) maxX = s.x;
+                if (s.y < minY) minY = s.y;
+                if (s.y > maxY) maxY = s.y;
+            });
+
+            const scale = 100.0;
+
+            let tikz = "";
+            tikz += "% Preâmbulo sugerido:\n";
+            tikz += "% \\usepackage{tikz}\n";
+            tikz += "% \\usetikzlibrary{automata, positioning, arrows.meta}\n\n";
+            tikz += "\\begin{tikzpicture}[shorten >=1pt, node distance=2cm, on grid, auto, >=stealth, \n";
+            tikz += "    every state/.style={draw=slate-800, fill=white, minimum size=1cm},\n";
+            tikz += "    initial text={}]\n\n";
+
+            tikz += "  % Estados\n";
+            states.forEach(node => {
+                const isInitial = (node.id === initialStateId);
+                const isFinal = acceptingStateIds.includes(node.id);
+                
+                let opts = "state";
+                if (isInitial) opts += ", initial";
+                if (isFinal) opts += ", accepting";
+                
+                const tx = ((node.x - minX) / scale).toFixed(2);
+                const ty = (-(node.y - minY) / scale).toFixed(2);
+
+                tikz += `  \\node[${opts}] (${node.id}) at (${tx}, ${ty}) {${node.id}};\n`;
+            });
+            tikz += "\n";
+
+            tikz += "  % Transições\n";
+            
+            const edgeGroups = {};
+            states.forEach(node => {
+                const allSymbols = [...alphabet, 'ε'];
+                allSymbols.forEach(sym => {
+                    const dests = transitions[node.id]?.[sym] || [];
+                    dests.forEach(dest => {
+                        const key = `${node.id}->${dest}`;
+                        if (!edgeGroups[key]) {
+                            edgeGroups[key] = [];
+                        }
+                        if (!edgeGroups[key].includes(sym)) {
+                            edgeGroups[key].push(sym);
+                        }
+                    });
+                });
+            });
+
+            const keys = Object.keys(edgeGroups);
+            if (keys.length > 0) {
+                tikz += "  \\path[->] \n";
+                keys.forEach((key, idx) => {
+                    const [from, to] = key.split("->");
+                    const symbols = edgeGroups[key].join(", ");
+                    
+                    let edgeOpts = "";
+                    if (from === to) {
+                        edgeOpts = "loop above";
+                    } else {
+                        const reverseKey = `${to}->${from}`;
+                        if (edgeGroups[reverseKey]) {
+                            edgeOpts = "bend left";
+                        } else {
+                            edgeOpts = "bend left=10";
+                        }
+                    }
+
+                    const endChar = (idx === keys.length - 1) ? ";" : "";
+                    tikz += `    (${from}) edge[${edgeOpts}] node {${symbols}} (${to})${endChar}\n`;
+                });
+            }
+
+            tikz += "\\end{tikzpicture}";
+
+            document.getElementById('latex-code-textarea').value = tikz;
+            
+            const btn = document.getElementById('copy-latex-btn');
+            if (btn) {
+                btn.innerHTML = "Copiar Código";
+                btn.className = "bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow-md shadow-indigo-500/10";
+            }
+            
+            document.getElementById('latex-export-modal').classList.remove('hidden');
+        }
+
+        function closeLatexModal() {
+            document.getElementById('latex-export-modal').classList.add('hidden');
+        }
+
+        function copyLatexCode() {
+            const textarea = document.getElementById('latex-code-textarea');
+            textarea.select();
+            document.execCommand('copy');
+            
+            const btn = document.getElementById('copy-latex-btn');
+            if (btn) {
+                btn.innerHTML = "✓ Copiado!";
+                btn.className = "bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow-md shadow-emerald-500/10";
+                
+                setTimeout(() => {
+                    btn.innerHTML = "Copiar Código";
+                    btn.className = "bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow-md shadow-indigo-500/10";
+                }, 2000);
+            }
+        }
+
+        // ----------------- AUXILIARES DO MOTOR VISUAL -----------------
+        function isDarkTheme() {
+            return document.documentElement.classList.contains('dark');
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+            updateThemeIcons();
+            redrawGraph();
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            updateThemeIcons();
+        }
+
+        function updateThemeIcons() {
+            const dark = isDarkTheme();
+            const sun = document.getElementById('theme-sun');
+            const moon = document.getElementById('theme-moon');
+            
+            if (dark) {
+                sun.classList.remove('hidden');
+                moon.classList.add('hidden');
+            } else {
+                sun.classList.add('hidden');
+                moon.classList.remove('hidden');
+            }
+        }
+
+        function toggleToolbarSize() {
+            isToolbarCompact = !isToolbarCompact;
+            const controls = document.getElementById('graph-toolbar-controls');
+            const toggleText = document.getElementById('compact-toggle-text');
+            
+            if (isToolbarCompact) {
+                controls.classList.add('toolbar-compact');
+                toggleText.textContent = "Modo Texto";
+                localStorage.setItem('toolbar_compact', 'true');
+            } else {
+                controls.classList.remove('toolbar-compact');
+                toggleText.textContent = "Modo Compacto";
+                localStorage.setItem('toolbar_compact', 'false');
+            }
+        }
+
+        function initToolbarSize() {
+            const saved = localStorage.getItem('toolbar_compact');
+            if (saved === 'true') {
+                isToolbarCompact = true;
+                document.getElementById('graph-toolbar-controls').classList.add('toolbar-compact');
+                document.getElementById('compact-toggle-text').textContent = "Modo Texto";
+            }
+        }
+
+        function getNodeFontSize(c, text, maxFontSize, radius) {
+            let size = maxFontSize;
+            c.font = `bold ${size}px 'Fira Code', monospace`;
+            while (c.measureText(text).width > (radius * 1.6) && size > 9) {
+                size--;
+                c.font = `bold ${size}px 'Fira Code', monospace`;
+            }
+            return size;
+        }
+
+        // ----------------- CONFIGURAÇÃO DE TRANSIÇÕES (MODAL) -----------------
+        function openTransitionConfigModal(fromId, toId) {
+            modalFromState = fromId;
+            modalToState = toId;
+            
+            const desc = document.getElementById('transition-modal-desc');
+            desc.innerHTML = `Ligar transições de <b>${fromId}</b> para <b>${toId}</b>:`;
+            
+            const container = document.getElementById('transition-symbols-container');
+            container.innerHTML = "";
+            
+            // Determina os símbolos já configurados
+            const currentSyms = [];
+            const allSymbols = [...alphabet, 'ε'];
+            allSymbols.forEach(sym => {
+                if ((transitions[fromId]?.[sym] || []).includes(toId)) {
+                    currentSyms.push(sym);
+                }
+            });
+            
+            modalSelectedSymbols = [...currentSyms];
+            
+            allSymbols.forEach(sym => {
+                const btn = document.createElement('button');
+                btn.type = "button";
+                btn.className = getSymbolBtnClass(sym);
+                btn.textContent = sym;
+                btn.onclick = () => toggleModalSymbol(sym, btn);
+                container.appendChild(btn);
+            });
+            
+            document.getElementById('transition-modal').classList.remove('hidden');
+        }
+
+        function getSymbolBtnClass(sym) {
+            const isSel = modalSelectedSymbols.includes(sym);
+            return `px-3.5 py-2 rounded-xl text-xs font-bold font-mono transition ${
+                isSel 
+                ? 'bg-indigo-500 text-white font-extrabold shadow-md shadow-indigo-500/25' 
+                : 'bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800'
+            }`;
+        }
+
+        function toggleModalSymbol(sym, btn) {
+            const idx = modalSelectedSymbols.indexOf(sym);
+            if (idx > -1) {
+                modalSelectedSymbols.splice(idx, 1);
+            } else {
+                modalSelectedSymbols.push(sym);
+            }
+            btn.className = getSymbolBtnClass(sym);
+        }
+
+        function closeTransitionModal() {
+            document.getElementById('transition-modal').classList.add('hidden');
+            modalFromState = null;
+            modalToState = null;
+            modalSelectedSymbols = [];
+        }
+
+        function confirmTransitionConfig() {
+            saveHistory();
+            
+            const allSymbols = [...alphabet, 'ε'];
+            allSymbols.forEach(sym => {
+                const isSel = modalSelectedSymbols.includes(sym);
+                if (!transitions[modalFromState]) {
+                    transitions[modalFromState] = {};
+                }
+                if (!transitions[modalFromState][sym]) {
+                    transitions[modalFromState][sym] = [];
+                }
+                
+                const idx = transitions[modalFromState][sym].indexOf(modalToState);
+                if (isSel) {
+                    if (idx === -1) {
+                        transitions[modalFromState][sym].push(modalToState);
+                    }
+                } else {
+                    if (idx > -1) {
+                        transitions[modalFromState][sym].splice(idx, 1);
+                    }
+                }
+            });
+            
+            closeTransitionModal();
+            buildStateTable();
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        // ----------------- MOTOR E ALGORITMOS DE AFN -----------------
+        function epsilonClosure(stateIds) {
+            let closure = new Set(stateIds);
+            let queue = [...stateIds];
+            
+            while(queue.length > 0) {
+                let current = queue.shift();
+                let epsTrans = transitions[current]?.['ε'] || [];
+                for(let next of epsTrans) {
+                    if(!closure.has(next)) {
+                        closure.add(next);
+                        queue.push(next);
+                    }
+                }
+            }
+            return Array.from(closure);
+        }
+
+        function stepNFA(currentStates, symbol) {
+            let nextStates = new Set();
+            for (let state of currentStates) {
+                let targets = transitions[state]?.[symbol] || [];
+                for (let target of targets) {
+                    nextStates.add(target);
+                }
+            }
+            return epsilonClosure(Array.from(nextStates));
+        }
+
+        // ----------------- SIMULAÇÃO E TESTES DE CADEIAS -----------------
+        function runFastSimulation() {
+            const inputVal = document.getElementById('simulation-input').value.trim();
+            const feedback = document.getElementById('simulation-feedback');
+            
+            if (states.length === 0) return;
+            if (!initialStateId || !states.some(s => s.id === initialStateId)) {
+                showAlert("Erro de Validação", "Por favor, defina um estado inicial antes de simular.");
+                return;
+            }
+
+            // Validar símbolos da cadeia contra o alfabeto
+            for (let char of inputVal) {
+                if (!alphabet.includes(char)) {
+                    feedback.classList.remove('hidden');
+                    feedback.className = "mt-4 p-4 rounded-xl text-center font-bold text-sm bg-rose-500/10 text-rose-600 border border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20";
+                    feedback.innerHTML = `✗ Cadeia rejeitada: O símbolo '${char}' não faz parte do alfabeto.`;
+                    return;
+                }
+            }
+
+            let current = epsilonClosure([initialStateId]);
+            for (let char of inputVal) {
+                current = stepNFA(current, char);
+            }
+
+            const accepted = current.some(s => acceptingStateIds.includes(s));
+            feedback.classList.remove('hidden');
+            
+            if (accepted) {
+                feedback.className = "mt-4 p-4 rounded-xl text-center font-bold text-sm bg-emerald-500/10 text-emerald-650 border border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20";
+                feedback.innerHTML = `✔ Cadeia aceita! O autômato terminou nos estados: {${current.join(', ')}} (pelo menos um é de aceitação).`;
+            } else {
+                feedback.className = "mt-4 p-4 rounded-xl text-center font-bold text-sm bg-rose-500/10 text-rose-600 border border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20";
+                if (current.length === 0) {
+                    feedback.innerHTML = `✗ Cadeia rejeitada: Sem caminhos ativos restantes (travou).`;
+                } else {
+                    feedback.innerHTML = `✗ Cadeia rejeitada: O autômato terminou nos estados: {${current.join(', ')}} (nenhum é de aceitação).`;
+                }
+            }
+        }
+
+        function precomputeSimulationTrace() {
+            stepHistory = [];
+            
+            // Passo 0 (inicial)
+            const initDirect = initialStateId ? [initialStateId] : [];
+            const initClosure = epsilonClosure(initDirect);
+            const initEpsilon = initClosure.filter(s => !initDirect.includes(s));
+            
+            stepHistory.push({
+                currentStates: [...initClosure],
+                directStates: [...initDirect],
+                epsilonStates: [...initEpsilon],
+                activeTransitions: []
+            });
+
+            let current = [...initClosure];
+
+            for (let i = 0; i < stepString.length; i++) {
+                const symbol = stepString[i];
+                const direct = [];
+                const activeTrans = [];
+
+                current.forEach(fromId => {
+                    const dests = transitions[fromId]?.[symbol] || [];
+                    dests.forEach(toId => {
+                        if (!direct.includes(toId)) {
+                            direct.push(toId);
+                        }
+                        activeTrans.push({ from: fromId, to: toId });
+                    });
+                });
+
+                const closure = epsilonClosure(direct);
+                const epsilonOnly = closure.filter(s => !direct.includes(s));
+
+                // Coletar as transições ε ativas
+                const queue = [...direct];
+                const closureSet = new Set(direct);
+                while (queue.length > 0) {
+                    const curr = queue.shift();
+                    const epsDests = transitions[curr]?.[ 'ε' ] || [];
+                    epsDests.forEach(toId => {
+                        if (!closureSet.has(toId)) {
+                            closureSet.add(toId);
+                            queue.push(toId);
+                            activeTrans.push({ from: curr, to: toId });
+                        }
+                    });
+                }
+
+                stepHistory.push({
+                    currentStates: [...closure],
+                    directStates: [...direct],
+                    epsilonStates: [...epsilonOnly],
+                    activeTransitions: activeTrans
+                });
+
+                current = [...closure];
+            }
+        }
+
+        function renderTraceGrid() {
+            const container = document.getElementById('simulation-trace-container');
+            const wrapper = document.getElementById('trace-columns-wrapper');
+            if (!container || !wrapper) return;
+
+            wrapper.innerHTML = "";
+            container.classList.remove('hidden');
+
+            stepHistory.forEach((step, idx) => {
+                const col = document.createElement('div');
+                col.id = 'trace-col-' + idx;
+                col.className = `flex flex-col items-center gap-2.5 p-2.5 rounded-xl border-2 transition-all min-w-[75px] ${
+                    idx === stepIndex 
+                    ? 'border-indigo-500 dark:border-indigo-400 bg-indigo-500/5 shadow-md shadow-indigo-500/10 scale-105 z-10' 
+                    : 'border-transparent bg-slate-100/50 dark:bg-slate-950/40'
+                }`;
+
+                // Header da coluna
+                const header = document.createElement('div');
+                header.className = "flex flex-col items-center text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider";
+                
+                if (idx === 0) {
+                    header.innerHTML = '<span>Início</span><span class="text-xs mt-0.5 font-bold">➔</span>';
+                } else {
+                    const symbol = stepString[idx - 1];
+                    header.innerHTML = '<span>Lê ' + symbol + '</span><span class="text-xs mt-0.5 font-bold">↓</span>';
+                }
+                col.appendChild(header);
+
+                // Lista de estados ativos
+                const statesContainer = document.createElement('div');
+                statesContainer.className = "flex flex-col gap-2 items-center w-full";
+
+                if (step.currentStates.length === 0) {
+                    const empty = document.createElement('span');
+                    empty.className = "text-[10px] text-rose-500 font-semibold italic";
+                    empty.textContent = "travou";
+                    statesContainer.appendChild(empty);
+                } else {
+                    // Ordenar IDs dos estados para exibição consistente
+                    const sortedStates = [...step.currentStates].sort();
+                    sortedStates.forEach(stateId => {
+                        const cell = document.createElement('div');
+                        const isEpsilon = step.epsilonStates.includes(stateId);
+                        const isFinal = acceptingStateIds.includes(stateId);
+
+                        let borderClass = isEpsilon 
+                            ? "border-2 border-dashed border-indigo-400 dark:border-indigo-500 bg-white dark:bg-slate-900 text-indigo-500 dark:text-indigo-400"
+                            : "border-2 border-indigo-600 dark:border-indigo-400 bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300";
+
+                        if (isFinal) {
+                            borderClass += " ring-2 ring-emerald-500 dark:ring-emerald-400 ring-offset-1 dark:ring-offset-slate-950";
+                        }
+
+                        cell.className = 'w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold font-mono transition-all shadow-sm ' + borderClass;
+                        cell.textContent = stateId;
+                        cell.title = isEpsilon 
+                            ? stateId + ' (Ativado via transição ε)' 
+                            : stateId + ' (Ativado via transição direta)';
+                        statesContainer.appendChild(cell);
+                    });
+                }
+
+                col.appendChild(statesContainer);
+                wrapper.appendChild(col);
+            });
+        }
+
+        function updateTraceGridHighlight() {
+            stepHistory.forEach((_, idx) => {
+                const col = document.getElementById('trace-col-' + idx);
+                if (col) {
+                    if (idx === stepIndex) {
+                        col.className = 'flex flex-col items-center gap-2.5 p-2.5 rounded-xl border-2 transition-all min-w-[75px] border-indigo-500 dark:border-indigo-400 bg-indigo-500/5 shadow-md shadow-indigo-500/10 scale-105 z-10';
+                        col.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                    } else {
+                        col.className = 'flex flex-col items-center gap-2.5 p-2.5 rounded-xl border-2 transition-all min-w-[75px] border-transparent bg-slate-100/50 dark:bg-slate-950/40';
+                    }
+                }
+            });
+        }
+
+        function startStepByStep() {
+            const inputVal = document.getElementById('simulation-input').value.trim();
+            if (states.length === 0) return;
+            if (!initialStateId || !states.some(s => s.id === initialStateId)) {
+                showAlert("Erro de Validação", "Por favor, defina um estado inicial antes de simular.");
+                return;
+            }
+
+            // Validar símbolos da cadeia contra o alfabeto
+            for (let char of inputVal) {
+                if (!alphabet.includes(char)) {
+                    showAlert("Símbolo Inválido", 'O símbolo \'' + char + '\' não faz parte do alfabeto.');
+                    return;
+                }
+            }
+
+            // Reset do estado de simulação
+            stepString = inputVal;
+            stepIndex = 0;
+            isPlaying = false;
+            stopPlayTimer();
+
+            precomputeSimulationTrace();
+            renderTraceGrid();
+
+            document.getElementById('simulation-feedback').classList.add('hidden');
+            document.getElementById('step-panel').classList.remove('hidden');
+
+            updateStepDisplay();
+            updatePlayerButtons();
+            redrawGraph(stepHistory[stepIndex]);
+        }
+
+        function updateStepDisplay() {
+            const display = document.getElementById('step-string-display');
+            if (!display) return;
+            
+            display.innerHTML = "";
+            for (let i = 0; i < stepString.length; i++) {
+                const span = document.createElement('span');
+                span.textContent = stepString[i];
+                span.className = "px-0.5 font-mono";
+                if (i === stepIndex - 1) {
+                    span.className = "px-1 bg-indigo-500 text-white rounded font-extrabold scale-110 inline-block transition-transform";
+                } else if (i === stepIndex) {
+                    span.className = "px-0.5 text-indigo-600 dark:text-indigo-400 font-extrabold underline decoration-2";
+                } else if (i < stepIndex) {
+                    span.className = "px-0.5 text-slate-400 dark:text-slate-600 line-through";
+                }
+                display.appendChild(span);
+            }
+            if (stepString.length === 0) {
+                display.innerHTML = "<span class='text-slate-400 italic text-xs'>Cadeia Vazia (&epsilon;)</span>";
+            }
+
+            const status = document.getElementById('step-status');
+            const current = stepHistory[stepIndex].currentStates;
+            status.innerHTML = 'Estados ativos: {' + current.join(', ') + '}';
+        }
+
+        function updatePlayerButtons() {
+            const prevBtn = document.getElementById('prev-step-btn');
+            const nextBtn = document.getElementById('next-step-btn');
+            const playBtn = document.getElementById('play-pause-btn');
+
+            if (prevBtn) prevBtn.disabled = (stepIndex === 0);
+            if (nextBtn) nextBtn.disabled = (stepIndex >= stepString.length);
+            
+            if (playBtn) {
+                if (isPlaying) {
+                    playBtn.innerHTML = "⏸ Pause";
+                    playBtn.className = "bg-amber-500 hover:bg-amber-400 text-white text-xs font-extrabold py-1.5 px-4 rounded-xl transition flex items-center gap-1 shadow-sm shadow-amber-500/10";
+                } else {
+                    playBtn.innerHTML = "▶ Play";
+                    playBtn.className = "bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-extrabold py-1.5 px-4 rounded-xl transition flex items-center gap-1 shadow-sm shadow-indigo-500/10";
+                }
+                if (stepIndex >= stepString.length) {
+                    playBtn.disabled = true;
+                    playBtn.className = "bg-slate-300 dark:bg-slate-800 text-slate-400 dark:text-slate-600 text-xs font-bold py-1.5 px-4 rounded-xl cursor-not-allowed flex items-center gap-1";
+                } else {
+                    playBtn.disabled = false;
+                }
+            }
+        }
+
+        function stopPlayTimer() {
+            if (playIntervalTimer) {
+                clearInterval(playIntervalTimer);
+                playIntervalTimer = null;
+            }
+        }
+
+        function togglePlayPause() {
+            if (isPlaying) {
+                isPlaying = false;
+                stopPlayTimer();
+                updatePlayerButtons();
+            } else {
+                if (stepIndex >= stepString.length) return;
+                isPlaying = true;
+                updatePlayerButtons();
+                playIntervalTimer = setInterval(() => {
+                    if (stepIndex < stepString.length) {
+                        nextStep();
+                    } else {
+                        isPlaying = false;
+                        stopPlayTimer();
+                        updatePlayerButtons();
+                    }
+                }, 1000);
+            }
+        }
+
+        function prevStep() {
+            if (stepIndex > 0) {
+                stepIndex--;
+                stepActiveStates = stepHistory[stepIndex].currentStates;
+                updateStepDisplay();
+                updatePlayerButtons();
+                updateTraceGridHighlight();
+                redrawGraph(stepHistory[stepIndex]);
+                document.getElementById('simulation-feedback').classList.add('hidden');
+            }
+        }
+
+        function nextStep() {
+            if (stepIndex >= stepString.length) return;
+
+            stepIndex++;
+            const stepInfo = stepHistory[stepIndex];
+            stepActiveStates = stepInfo.currentStates;
+
+            updateStepDisplay();
+            updatePlayerButtons();
+            updateTraceGridHighlight();
+            redrawGraph(stepInfo);
+
+            if (stepIndex === stepString.length) {
+                const accepted = stepInfo.currentStates.some(s => acceptingStateIds.includes(s));
+                const feedback = document.getElementById('simulation-feedback');
+                feedback.classList.remove('hidden');
+                
+                if (accepted) {
+                    feedback.className = "mt-4 p-4 rounded-xl text-center font-bold text-sm bg-emerald-500/10 text-emerald-650 border border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20";
+                    feedback.innerHTML = '✔ Cadeia aceita! O autômato terminou nos estados: {' + stepInfo.currentStates.join(', ') + '} (pelo menos um é de aceitação).';
+                } else {
+                    feedback.className = "mt-4 p-4 rounded-xl text-center font-bold text-sm bg-rose-500/10 text-rose-600 border border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20";
+                    if (stepInfo.currentStates.length === 0) {
+                        feedback.innerHTML = '✗ Cadeia rejeitada: Sem caminhos ativos restantes (travou).';
+                    } else {
+                        feedback.innerHTML = '✗ Cadeia rejeitada: O autômato terminou nos estados: {' + stepInfo.currentStates.join(', ') + '} (nenhum é de aceitação).';
+                    }
+                }
+            }
+        }
+
+        function stopSimulation() {
+            stopPlayTimer();
+            isPlaying = false;
+            document.getElementById('step-panel').classList.add('hidden');
+            document.getElementById('simulation-trace-container').classList.add('hidden');
+            document.getElementById('simulation-feedback').classList.add('hidden');
+            redrawGraph();
+        }
+
+        function switchSimTab(tab) {
+            const singleBtn = document.getElementById('tab-sim-single');
+            const batchBtn = document.getElementById('tab-sim-batch');
+            const singlePanel = document.getElementById('sim-single-panel');
+            const batchPanel = document.getElementById('sim-batch-panel');
+
+            if (tab === 'single') {
+                singleBtn.className = "px-4 py-2 text-xs font-bold border-b-2 border-indigo-500 text-indigo-650 dark:text-indigo-400 transition-all uppercase tracking-wider";
+                batchBtn.className = "px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-350 hover:bg-slate-200 dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800/40";
+                singlePanel.classList.remove('hidden');
+                batchPanel.classList.add('hidden');
+            } else {
+                batchBtn.className = "px-4 py-2 text-xs font-bold border-b-2 border-indigo-500 text-indigo-650 dark:text-indigo-400 transition-all uppercase tracking-wider";
+                singleBtn.className = "px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-350 hover:bg-slate-200 dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800/40";
+                batchPanel.classList.remove('hidden');
+                singlePanel.classList.add('hidden');
+                stopSimulation();
+            }
+        }
+
+        function runBatchSimulation() {
+            const inputVal = document.getElementById('batch-input').value;
+            const container = document.getElementById('batch-results-container');
+            const tbody = document.getElementById('batch-results-body');
+            
+            if (states.length === 0) return;
+            
+            const lines = inputVal.split('\n')
+                                 .map(line => line.trim())
+                                 .filter(line => line.length > 0);
+                                 
+            if (lines.length === 0) {
+                showAlert("Entrada Vazia", "Insira pelo menos uma cadeia para realizar o teste em lote.");
+                return;
+            }
+
+            tbody.innerHTML = "";
+            container.classList.remove('hidden');
+
+            lines.forEach(string => {
+                let current = epsilonClosure([initialStateId]);
+                let pathOk = true;
+                let invalidChar = null;
+
+                for (let char of string) {
+                    if (!alphabet.includes(char)) {
+                        pathOk = false;
+                        invalidChar = char;
+                        break;
+                    }
+                    current = stepNFA(current, char);
+                }
+
+                const accepted = pathOk && current.some(s => acceptingStateIds.includes(s));
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-100/50 dark:hover:bg-slate-900/20 transition duration-150 border-b border-slate-100 dark:border-slate-900/40";
+
+                const tdString = document.createElement('td');
+                tdString.className = "py-3 px-4 font-mono font-bold text-slate-800 dark:text-slate-200 tracking-wider";
+                tdString.textContent = string;
+                tr.appendChild(tdString);
+
+                const tdDetails = document.createElement('td');
+                tdDetails.className = "py-3 px-4 text-slate-500 dark:text-slate-400";
+                if (invalidChar) {
+                    tdDetails.innerHTML = `<span class="text-amber-500 font-semibold">Símbolo inválido: "${invalidChar}"</span>`;
+                } else if (current.length === 0) {
+                    tdDetails.innerHTML = `<span class="text-rose-500 font-semibold">Sem caminhos ativos (travou)</span>`;
+                } else {
+                    tdDetails.innerHTML = `Terminou nos estados: <strong class="font-mono text-slate-700 dark:text-slate-300 font-bold">{${current.join(', ')}}</strong>`;
+                }
+                tr.appendChild(tdDetails);
+
+                const tdStatus = document.createElement('td');
+                tdStatus.className = "py-3 px-4 text-center";
+                if (accepted) {
+                    tdStatus.innerHTML = `
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20">
+                            Aceito
+                        </span>
+                    `;
+                } else {
+                    tdStatus.innerHTML = `
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-500/10 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20">
+                            Rejeitado
+                        </span>
+                    `;
+                }
+                tr.appendChild(tdStatus);
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ----------------- CARREGADOR DE EXEMPLOS E LAYOUT -----------------
+        const examples = {
+            ends01: {
+                alphabet: ['0', '1'],
+                states: [
+                    { id: 'q0', x: 130, y: 180 },
+                    { id: 'q1', x: 320, y: 180 },
+                    { id: 'q2', x: 510, y: 180 }
+                ],
+                initialState: 'q0',
+                accepting: ['q2'],
+                transitions: {
+                    'q0': { '0': ['q0', 'q1'], '1': ['q0'], 'ε': [] },
+                    'q1': { '0': [], '1': ['q2'], 'ε': [] },
+                    'q2': { '0': [], '1': [], 'ε': [] }
+                }
+            },
+            contains010: {
+                alphabet: ['0', '1'],
+                states: [
+                    { id: 'q0', x: 120, y: 180 },
+                    { id: 'q1', x: 280, y: 180 },
+                    { id: 'q2', x: 440, y: 180 },
+                    { id: 'q3', x: 600, y: 180 }
+                ],
+                initialState: 'q0',
+                accepting: ['q3'],
+                transitions: {
+                    'q0': { '0': ['q0', 'q1'], '1': ['q0'], 'ε': [] },
+                    'q1': { '0': [], '1': ['q2'], 'ε': [] },
+                    'q2': { '0': ['q3'], '1': [], 'ε': [] },
+                    'q3': { '0': ['q3'], '1': ['q3'], 'ε': [] }
+                }
+            },
+            unionEpsilon: {
+                alphabet: ['0', '1'],
+                states: [
+                    { id: 'q0', x: 100, y: 180 },
+                    { id: 'qA0', x: 260, y: 100 },
+                    { id: 'qA1', x: 440, y: 100 },
+                    { id: 'qB0', x: 260, y: 260 },
+                    { id: 'qB1', x: 440, y: 260 }
+                ],
+                initialState: 'q0',
+                accepting: ['qA1', 'qB1'],
+                transitions: {
+                    'q0': { '0': [], '1': [], 'ε': ['qA0', 'qB0'] },
+                    'qA0': { '0': ['qA1'], '1': [], 'ε': [] },
+                    'qA1': { '0': ['qA1'], '1': ['qA1'], 'ε': [] },
+                    'qB0': { '0': [], '1': ['qB1'], 'ε': [] },
+                    'qB1': { '0': ['qB1'], '1': ['qB1'], 'ε': [] }
+                }
+            }
+        };
+
+        function loadExample(key) {
+            saveHistory();
+            stopSimulation();
+            const ex = examples[key];
+            if (!ex) return;
+
+            alphabet = [...ex.alphabet];
+            document.getElementById('alphabet-input').value = alphabet.join(', ');
+
+            states = JSON.parse(JSON.stringify(ex.states));
+            initialStateId = ex.initialState;
+            acceptingStateIds = [...ex.accepting];
+            transitions = JSON.parse(JSON.stringify(ex.transitions));
+
+            centerGraphCoordinates();
+
+            buildStateTable();
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function centerGraphCoordinates() {
+            if (states.length === 0) return;
+            let minX = Infinity, maxX = -Infinity;
+            let minY = Infinity, maxY = -Infinity;
+            states.forEach(s => {
+                if (s.x < minX) minX = s.x;
+                if (s.x > maxX) maxX = s.x;
+                if (s.y < minY) minY = s.y;
+                if (s.y > maxY) maxY = s.y;
+            });
+            const graphW = maxX - minX;
+            const graphH = maxY - minY;
+            const graphCX = minX + graphW / 2;
+            const graphCY = minY + graphH / 2;
+
+            const w = canvas.clientWidth > 100 ? canvas.clientWidth : 500;
+            const h = canvas.clientHeight > 100 ? canvas.clientHeight : 300;
+            const canvasCX = w / 2;
+            const canvasCY = h / 2;
+
+            let dx = canvasCX - graphCX;
+            let dy = canvasCY - graphCY;
+
+            const padX = 35;
+            const padYTop = 55;
+            const padYBottom = 35;
+
+            if (graphW <= w - 2 * padX) {
+                const minDx = padX - minX;
+                const maxDx = w - padX - maxX;
+                dx = Math.max(minDx, Math.min(maxDx, dx));
+            }
+            if (graphH <= h - padYTop - padYBottom) {
+                const minDy = padYTop - minY;
+                const maxDy = h - padYBottom - maxY;
+                dy = Math.max(minDy, Math.min(maxDy, dy));
+            }
+
+            states.forEach(s => {
+                s.x += dx;
+                s.y += dy;
+            });
+        }
+
+        function manualCenterGraph() {
+            saveHistory();
+            centerGraphCoordinates();
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function getNodesToLayout() {
+            if (selectedStateIds.length > 0) {
+                return states.filter(s => selectedStateIds.includes(s.id));
+            }
+            return states;
+        }
+
+        function alignHorizontal() {
+            let targets;
+            let targetY;
+            
+            if (selectedStateIds.length === 0) {
+                targets = states;
+                if (targets.length <= 1) return;
+                const sumY = targets.reduce((sum, s) => sum + s.y, 0);
+                targetY = sumY / targets.length;
+            } else if (selectedStateIds.length === 1) {
+                const referenceNode = states.find(s => s.id === selectedStateIds[0]);
+                if (!referenceNode) return;
+                targets = states;
+                targetY = referenceNode.y;
+            } else {
+                targets = states.filter(s => selectedStateIds.includes(s.id));
+                const sumY = targets.reduce((sum, s) => sum + s.y, 0);
+                targetY = sumY / targets.length;
+            }
+            
+            saveHistory();
+            targets.forEach(s => {
+                s.y = targetY;
+            });
+            hasUserDragged = true;
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function alignVertical() {
+            let targets;
+            let targetX;
+            
+            if (selectedStateIds.length === 0) {
+                targets = states;
+                if (targets.length <= 1) return;
+                const sumX = targets.reduce((sum, s) => sum + s.x, 0);
+                targetX = sumX / targets.length;
+            } else if (selectedStateIds.length === 1) {
+                const referenceNode = states.find(s => s.id === selectedStateIds[0]);
+                if (!referenceNode) return;
+                targets = states;
+                targetX = referenceNode.x;
+            } else {
+                targets = states.filter(s => selectedStateIds.includes(s.id));
+                const sumX = targets.reduce((sum, s) => sum + s.x, 0);
+                targetX = sumX / targets.length;
+            }
+            
+            saveHistory();
+            targets.forEach(s => {
+                s.x = targetX;
+            });
+            hasUserDragged = true;
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function distributeHorizontal() {
+            let targets;
+            if (selectedStateIds.length <= 2) {
+                targets = states;
+            } else {
+                targets = states.filter(s => selectedStateIds.includes(s.id));
+            }
+            
+            if (targets.length <= 2) return;
+            
+            saveHistory();
+            targets.sort((a, b) => a.x - b.x);
+            
+            const minX = targets[0].x;
+            const maxX = targets[targets.length - 1].x;
+            const step = (maxX - minX) / (targets.length - 1);
+            
+            targets.forEach((s, idx) => {
+                s.x = minX + idx * step;
+            });
+            hasUserDragged = true;
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function distributeVertical() {
+            let targets;
+            if (selectedStateIds.length <= 2) {
+                targets = states;
+            } else {
+                targets = states.filter(s => selectedStateIds.includes(s.id));
+            }
+            
+            if (targets.length <= 2) return;
+            
+            saveHistory();
+            targets.sort((a, b) => a.y - b.y);
+            
+            const minY = targets[0].y;
+            const maxY = targets[targets.length - 1].y;
+            const step = (maxY - minY) / (targets.length - 1);
+            
+            targets.forEach((s, idx) => {
+                s.y = minY + idx * step;
+            });
+            hasUserDragged = true;
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        function layoutGrid() {
+            let targets;
+            if (selectedStateIds.length <= 1) {
+                targets = states;
+            } else {
+                targets = states.filter(s => selectedStateIds.includes(s.id));
+            }
+            
+            if (targets.length <= 1) return;
+            saveHistory();
+
+            targets.sort((a, b) => a.id.localeCompare(b.id));
+
+            let minX = Infinity, maxX = -Infinity;
+            let minY = Infinity, maxY = -Infinity;
+            targets.forEach(s => {
+                if (s.x < minX) minX = s.x;
+                if (s.x > maxX) maxX = s.x;
+                if (s.y < minY) minY = s.y;
+                if (s.y > maxY) maxY = s.y;
+            });
+            const startX = minX === Infinity ? 100 : minX;
+            const startY = minY === Infinity ? 100 : minY;
+            const endX = maxX === -Infinity ? 500 : maxX;
+            const endY = maxY === -Infinity ? 350 : maxY;
+
+            const n = targets.length;
+            const cols = Math.ceil(Math.sqrt(n));
+            const rows = Math.ceil(n / cols);
+
+            const dx = cols > 1 ? (endX - startX) / (cols - 1) : 0;
+            const dy = rows > 1 ? (endY - startY) / (rows - 1) : 0;
+
+            targets.forEach((s, idx) => {
+                const c = idx % cols;
+                const r = Math.floor(idx / cols);
+                s.x = startX + c * (dx === 0 ? 120 : dx);
+                s.y = startY + r * (dy === 0 ? 120 : dy);
+            });
+
+            if (targets.length === states.length) {
+                hasUserDragged = false;
+            } else {
+                hasUserDragged = true;
+            }
+
+            redrawGraph();
+            saveToLocalStorage();
+        }
+
+        // ----------------- HISTÓRICO UNDO / REDO -----------------
+        function saveHistory() {
+            const stateSnapshot = {
+                alphabet: [...alphabet],
+                states: JSON.parse(JSON.stringify(states)),
+                initialStateId,
+                acceptingStateIds: [...acceptingStateIds],
+                transitions: JSON.parse(JSON.stringify(transitions)),
+                hasManualLayout: hasUserDragged
+            };
+            
+            historyStack.push(JSON.stringify(stateSnapshot));
+            redoStack = [];
+            updateUndoRedoButtons();
+        }
+
+        function undo() {
+            if (historyStack.length === 0) return;
+            stopSimulation();
+
+            const currentSnapshot = {
+                alphabet: [...alphabet],
+                states: JSON.parse(JSON.stringify(states)),
+                initialStateId,
+                acceptingStateIds: [...acceptingStateIds],
+                transitions: JSON.parse(JSON.stringify(transitions)),
+                hasManualLayout: hasUserDragged
+            };
+            redoStack.push(JSON.stringify(currentSnapshot));
+
+            const prevStr = historyStack.pop();
+            const prev = JSON.parse(prevStr);
+
+            alphabet = prev.alphabet;
+            document.getElementById('alphabet-input').value = alphabet.join(', ');
+            states = prev.states;
+            initialStateId = prev.initialStateId;
+            acceptingStateIds = prev.acceptingStateIds;
+            transitions = prev.transitions;
+            hasUserDragged = prev.hasManualLayout || false;
+
+            buildStateTable();
+            redrawGraph();
+            saveToLocalStorage();
+            updateUndoRedoButtons();
+        }
+
+        function redo() {
+            if (redoStack.length === 0) return;
+            stopSimulation();
+
+            const currentSnapshot = {
+                alphabet: [...alphabet],
+                states: JSON.parse(JSON.stringify(states)),
+                initialStateId,
+                acceptingStateIds: [...acceptingStateIds],
+                transitions: JSON.parse(JSON.stringify(transitions)),
+                hasManualLayout: hasUserDragged
+            };
+            historyStack.push(JSON.stringify(currentSnapshot));
+
+            const nextStr = redoStack.pop();
+            const next = JSON.parse(nextStr);
+
+            alphabet = next.alphabet;
+            document.getElementById('alphabet-input').value = alphabet.join(', ');
+            states = next.states;
+            initialStateId = next.initialStateId;
+            acceptingStateIds = next.acceptingStateIds;
+            transitions = next.transitions;
+            hasUserDragged = next.hasManualLayout || false;
+
+            buildStateTable();
+            redrawGraph();
+            saveToLocalStorage();
+            updateUndoRedoButtons();
+        }
+
+        function updateUndoRedoButtons() {
+            const undoBtn = document.getElementById('btn-undo');
+            const redoBtn = document.getElementById('btn-redo');
+            if (undoBtn) undoBtn.disabled = (historyStack.length === 0);
+            if (redoBtn) redoBtn.disabled = (redoStack.length === 0);
+        }
+    </script>
+</body>
+</html>
