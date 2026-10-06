@@ -1,5 +1,7 @@
 # 💻 Modelador de AFN Interativo (e AFN-ε)
 
+**🌐 Online:** https://rovanni.github.io/Modelador_AFN/
+
 > Um editor e simulador visual moderno, interativo e de alta fidelidade para **Autômatos Finitos Não Determinísticos (AFN)** e **Autômatos Finitos Não Determinísticos com Transições Vazias (AFN-ε)**.
 
 Este projeto foi desenvolvido com foco em acessibilidade pedagógica, riqueza estética e robustez teórica para auxiliar estudantes e professores nas disciplinas de **Teoria da Computação**, **Linguagens Formais e Autômatos** e **Compiladores**. 
@@ -89,6 +91,46 @@ Não há processos de build ou instalação necessários.
         Em seguida, acesse `http://localhost:8000/index.html`.
 
 ---
+
+## 🗂️ Estrutura do Projeto
+
+| Arquivo | Conteúdo |
+|---|---|
+| `index.html` | Estrutura da página (HTML) |
+| `ajuda.html` | Guia didático |
+| `css/style.css` | Estilos complementares |
+| `css/tailwind.css` | Utilitários do Tailwind já compilados (gerado, não editar à mão) |
+| `css/fonts.css`, `fonts/` | Fontes locais (Fira Code, Inter, Outfit) |
+| `js/canvas.js` | Desenho do grafo, arrastar/soltar, menu de contexto e modos do canvas |
+| `js/examples.js` | Exemplos clássicos e organização do layout |
+| `js/export.js` | Exportação PNG e LaTeX (TikZ) |
+| `js/main.js` | Inicialização da página |
+| `js/model.js` | Estado global do AFN, persistência (localStorage/JSON) e histórico desfazer/refazer |
+| `js/panels.js` | Modais, tabela de transição, validador, determinização (AFN -> AFD) e configuração de transições |
+| `js/simulation.js` | Motor do AFN e simulação de cadeias (passo a passo e lote) |
+| `tools/` | Configuração para regerar `css/tailwind.css` |
+| `tests/` | Testes de lógica (`run_tests.js`) e de interface (`ui_checks.js`) |
+
+A ordem dos `<script>` em `index.html` importa: ela segue a ordem da tabela acima.
+
+## 🔌 Uso Offline
+
+O simulador **não precisa de internet**: Tailwind e fontes são arquivos locais. Se você adicionar classes novas do Tailwind em `index.html` ou `js/*.js`, regere o CSS (precisa de Node):
+
+```bash
+cd tools
+npx tailwindcss@3.4.17 -c tailwind.config.js -i tailwind-input.css -o ../css/tailwind.css --minify
+```
+
+## 🧪 Testes
+
+- **Lógica** (sem navegador): `node tests/run_tests.js`
+- **Interface**: abra `index.html`, abra o console (F12), cole o conteúdo de `tests/ui_checks.js` e tecle Enter. O script simula arrastar, Shift+arrastar, duplo clique, menu de contexto, layouts, simulação, salvamento e exportações, e imprime PASS/FAIL.
+
+## 📤 Exportações
+
+- **PNG** sempre com fundo branco (bom para slides e artigos), qualquer que seja o tema da tela.
+- **LaTeX/TikZ** com rótulos em modo matemático e laços com `loop above`; o botão "Baixar .tex completo" gera um documento pronto para compilar (classe `standalone`).
 
 ## 📄 Licença
 

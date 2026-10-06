@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Didático & Tutorial — Autômatos Finitos Não Determinísticos (AFN)</title>
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/tailwind.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .title-font { font-family: 'Outfit', sans-serif; }
+        .code-font { font-family: 'Fira Code', monospace; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-slate-950 transition-colors duration-200">
+
+    <header class="border-b border-slate-200 dark:border-slate-900 bg-white/80 dark:bg-slate-900/60 backdrop-blur-md sticky top-0 z-40 p-4 transition-colors duration-200">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="bg-indigo-500/10 hover:bg-indigo-500/20 p-2.5 rounded-xl border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 transition" title="Voltar ao Modelador">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                </a>
+                <div>
+                    <h1 class="text-lg font-extrabold title-font tracking-wide text-indigo-600 dark:text-indigo-400">Guia Didático & Manual do AFN</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Teoria da Computação — Autômatos Finitos Não Determinísticos na Prática (Prof. Luciano Rovanni)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="index.html" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-md flex items-center gap-1.5"><span>Abrir Simulador</span><span>→</span></a>
+                <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-200/60 dark:bg-slate-900 hover:bg-slate-300/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/50 dark:border-slate-800 transition" title="Alternar tema">🌓</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto p-4 sm:p-6 flex-grow flex flex-col gap-8 my-2 leading-relaxed">
+
+        <section class="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl shadow-sm">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">🧠</span><h2 class="text-xl font-bold title-font">1. O que é um AFN?</h2></div>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">Um <strong>Autômato Finito Não Determinístico</strong> é como um AFD, mas pode ter <strong>várias opções</strong> para o mesmo estado e símbolo (ou nenhuma), e também pode mudar de estado <strong>sem ler nada</strong>, por uma transição <strong>ε</strong>.</p>
+            <div class="p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl text-xs text-indigo-800 dark:text-indigo-300 mb-4"><strong>Como aceitar?</strong> A cadeia é aceita se <em>existir ao menos um caminho</em> que consome toda a entrada e termina em um estado final. O simulador acompanha todos os caminhos ao mesmo tempo: a cada passo ele mostra o <em>conjunto</em> de estados ativos.</div>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">Apesar da flexibilidade, o AFN <strong>não reconhece mais linguagens</strong> do que o AFD: todo AFN pode ser convertido em um AFD equivalente (construção de subconjuntos), que o simulador faz com o botão <em>Converter p/ AFD</em>.</p>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl shadow-sm">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">📐</span><h2 class="text-xl font-bold title-font">2. A Definição Formal (a 5-tupla)</h2></div>
+            <div class="p-3.5 bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 text-center font-mono font-bold text-sm text-indigo-600 dark:text-indigo-400 mb-5">M = (Q, Σ, δ, q₀, F)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4"><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><strong class="font-mono text-indigo-500">Q</strong> — conjunto finito de estados.</div><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><strong class="font-mono text-indigo-500">Σ</strong> — alfabeto de entrada (ex.: {0, 1}). O símbolo ε é tratado à parte.</div><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><strong class="font-mono text-indigo-500">δ</strong> — função de transição δ : Q × (Σ ∪ {ε}) → 𝒫(Q): devolve um <em>conjunto</em> de estados (possivelmente vazio).</div><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><strong class="font-mono text-indigo-500">q₀</strong> — estado inicial.</div><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><strong class="font-mono text-indigo-500">F</strong> — estados finais (aceitação).</div></div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl shadow-sm">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">⚙️</span><h2 class="text-xl font-bold title-font">3. Transições ε e fecho-ε</h2></div>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">Uma transição <strong>ε</strong> permite mudar de estado sem consumir símbolo. O <strong>fecho-ε</strong> de um conjunto de estados é o conjunto de todos os estados alcançáveis por zero ou mais transições ε. O simulador aplica o fecho-ε no início e depois de cada símbolo lido.</p>
+            <div class="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-xs text-amber-800 dark:text-amber-300 mb-4"><strong>Na tabela:</strong> cada estado tem uma linha para cada símbolo do alfabeto e uma para <span class="font-mono">ε</span>. Marque os estados de destino clicando nos botões; marcar mais de um destino cria o não determinismo.</div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl shadow-sm">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">🖱️</span><h2 class="text-xl font-bold title-font">4. Guia Rápido de Interação</h2></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4"><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Duplo clique no vazio:</span><span>cria um estado.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Duplo clique no estado:</span><span>alterna entre final e não final.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Arrastar um estado:</span><span>move o estado.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Shift + arrastar:</span><span>liga um estado a outro e abre a escolha dos símbolos (incluindo ε).</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Botão direito no estado:</span><span>menu com as opções do estado.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Tabela de transição:</span><span>marque ou desmarque os destinos de cada símbolo.</span></div></div>
+            <h3 class="text-sm font-bold title-font mb-2">Organizando o diagrama</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4"><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Alinhar / Distribuir:</span><span>alinha ou distribui os estados na horizontal ou vertical.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Círculo / Grade:</span><span>organizam todos os estados automaticamente.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Centralizar Vista:</span><span>enquadra o autômato na tela.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Desfazer / Refazer:</span><span>voltam e refazem as edições (Ctrl+Z / Ctrl+Y).</span></div></div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl shadow-sm">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">▶️</span><h2 class="text-xl font-bold title-font">5. Simulando cadeias</h2></div>
+            <ul class="text-sm text-slate-600 dark:text-slate-300 list-disc pl-5 space-y-2 mb-2"><li><strong>Análise Rápida:</strong> mostra direto se a cadeia é aceita ou rejeitada.</li><li><strong>Passo a Passo:</strong> use ⏮ (início), ⏪ (voltar), ▶ Play, ⏩ (avançar) e ⏭ (até o fim, mostrando o resultado). A <strong>grade de rastreamento</strong> mostra, coluna a coluna, os estados ativos depois de cada símbolo — círculos tracejados foram ativados por transições ε. <strong>Clique numa coluna</strong> para saltar até aquele passo.</li><li><strong>Tabela em destaque:</strong> as linhas dos estados ativos e o símbolo que será lido a seguir ficam marcados na tabela de transição.</li><li><strong>Testar Lote:</strong> cole várias cadeias (uma por linha) e veja todos os resultados de uma vez.</li></ul>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl shadow-sm">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">🔄</span><h2 class="text-xl font-bold title-font">6. Converter AFN em AFD</h2></div>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">O botão <strong>Converter p/ AFD</strong> (painel Validador) aplica a <strong>construção de subconjuntos</strong>: cada estado do AFD representa um <em>conjunto</em> de estados do AFN. O resultado aparece numa janela, e você pode copiar ou baixar o JSON do AFD gerado.</p>
+            <div class="p-4 bg-cyan-500/10 border border-cyan-500/20 rounded-2xl text-xs text-cyan-800 dark:text-cyan-300 mb-4"><strong>Atenção:</strong> no pior caso, um AFN com n estados gera um AFD com até 2ⁿ estados.</div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl shadow-sm">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">📚</span><h2 class="text-xl font-bold title-font">7. Exemplos prontos</h2></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4"><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><strong class="font-mono text-indigo-500">Termina em 01</strong> — aceita as cadeias binárias cujos dois últimos símbolos são 01.</div><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><strong class="font-mono text-indigo-500">Contém 010</strong> — aceita as cadeias binárias que contêm a subcadeia 010.</div><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><strong class="font-mono text-indigo-500">União via ε</strong> — usa duas transições ε a partir de q0 para unir "começa com 0" e "começa com 1": aceita toda cadeia não vazia.</div></div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl shadow-sm">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">💾</span><h2 class="text-xl font-bold title-font">8. Salvar e exportar</h2></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4"><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Salvamento automático:</span><span>ao reabrir a página, o último autômato volta como você deixou. Os Exemplos recomeçam do zero.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">Exportar / Importar:</span><span>salva e carrega o autômato em arquivo JSON.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">PNG Escuro / Claro / Transp.:</span><span>imagem do grafo para slides e relatórios.</span></div><div class="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800"><span class="font-bold text-indigo-500 font-mono">LaTeX (TikZ):</span><span>gera o código TikZ (com ε em modo matemático); o botão "Baixar .tex completo" cria um documento pronto para compilar.</span></div></div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl shadow-sm">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">🎓</span><h2 class="text-xl font-bold title-font">9. Sugestões de atividades</h2></div>
+            <ol class="text-sm text-slate-600 dark:text-slate-300 list-decimal pl-5 space-y-2 mb-2"><li>Construa um AFN para "termina em 11" e compare com o AFD equivalente usando <em>Converter p/ AFD</em>.</li><li>No exemplo "Contém 010", simule <span class="font-mono">1010</span> passo a passo e anote o conjunto de estados ativos em cada coluna.</li><li>Crie um AFN com transições ε para a união de duas linguagens simples (por exemplo, "começa com 0" ou "termina com 1").</li><li>Descubra um AFN pequeno cujo AFD equivalente tenha muito mais estados.</li><li>Exporte o diagrama em PNG claro e em LaTeX e inclua no seu relatório.</li></ol>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-slate-200 dark:border-slate-900 bg-white/60 dark:bg-slate-900/40 backdrop-blur-md p-4 text-center text-xs text-slate-400">
+        <p>Modelador de AFN Interativo • Disciplina de <strong>Teoria da Computação</strong> • Prof. Luciano Rovanni</p>
+    </footer>
+
+    <script>
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch (e) {}
+        }
+        try {
+            if (localStorage.getItem('theme') === 'light') document.documentElement.classList.remove('dark');
+        } catch (e) {}
+    </script>
+</body>
+</html>
